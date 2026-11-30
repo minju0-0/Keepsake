@@ -1,0 +1,628 @@
+/* Landing page styles for /welcome.
+   Uses existing tokens (--desk, --paper, --card, --ink, --ink-soft, --rule, --edge,
+   --accent, --stamp, --tape-1/2/3, --shadow) and ks-* classes so light and dark modes match. */
+
+.lp {
+    overflow-x: clip;
+}
+
+.lp a {
+    text-decoration: none;
+    color: inherit;
+}
+
+.lp a.ks-btn-primary {
+    color: var(--on-accent);
+}
+
+@media (hover: hover) {
+    .lp .ks-cover:hover {
+        transform: none;
+        box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 16px 28px -16px rgb(15 30 35 / .6);
+    }
+
+    .lp .lp-cover-tilt:hover {
+        transform: rotate(6deg);
+    }
+}
+
+.lp-wrap {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding-inline: 28px;
+}
+
+.lp-row {
+    display: flex;
+    gap: .6rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.lp-mt {
+    margin-top: 2rem;
+}
+
+.lp-section {
+    padding-bottom: 104px;
+    scroll-margin-top: 1.5rem;
+}
+
+.lp-last {
+    padding-top: 24px;
+    padding-bottom: 96px;
+}
+
+.lp-head {
+    max-width: 36rem;
+    margin-bottom: 2.5rem;
+}
+
+.lp-head .ks-eyebrow,
+.lp-big-hand {
+    font-size: 1.7rem;
+}
+
+.lp-h1 {
+    font-size: clamp(2.6rem, 6vw, 4.4rem);
+    margin-top: 1rem;
+    text-wrap: balance;
+}
+
+.lp-h2 {
+    font-size: clamp(2rem, 4vw, 2.9rem);
+    margin-top: .4rem;
+    text-wrap: balance;
+}
+
+.lp-h3 {
+    font-size: 1.6rem;
+}
+
+.lp-h3s {
+    font-size: 1.35rem;
+}
+
+.lp-lead {
+    margin-top: 1.5rem;
+    font-size: 1.2rem;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    max-width: 30rem;
+}
+
+.lp-note {
+    margin-top: 1.1rem;
+    font-size: .95rem;
+}
+
+.lp-tiny {
+    font-size: .8rem;
+}
+
+.lp-copy {
+    margin: .7rem 0 1.2rem;
+    line-height: 1.6;
+    max-width: 32rem;
+}
+
+.lp-card .lp-copy:last-child {
+    margin-bottom: 0;
+}
+
+/* nav */
+.lp-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 84px;
+    padding-block: .75rem;
+}
+
+.lp-brand {
+    font-family: var(--font-page);
+    font-weight: 600;
+    font-size: 1.6rem;
+    display: inline-flex;
+    align-items: baseline;
+    gap: .6rem;
+    min-height: 44px;
+}
+
+.lp-brand .ks-eyebrow {
+    font-size: 1.35rem;
+}
+
+.lp-links {
+    display: flex;
+    gap: 2rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+}
+
+.lp-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+@media (hover: hover) {
+    .lp-links a:hover {
+        color: var(--ink);
+    }
+}
+
+/* hero */
+.lp-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 3rem;
+    align-items: center;
+    padding-top: 36px;
+    padding-bottom: 96px;
+}
+
+.lp-stage {
+    position: relative;
+    height: 560px;
+}
+
+.lp-cover-tilt {
+    position: absolute;
+    width: 210px;
+    right: -6px;
+    top: 0;
+    transform: rotate(6deg);
+}
+
+.lp-entry {
+    position: absolute;
+    left: 0;
+    top: 44px;
+    width: 86%;
+    height: 470px;
+    transform: rotate(-2deg);
+    padding: 2.2rem 2rem 1.5rem 3.8rem !important;
+}
+
+.lp-entry::before {
+    content: none;
+}
+
+.lp-entry::after {
+    left: 2.8rem;
+}
+
+.lp-entry .ks-eyebrow {
+    font-size: 1.4rem;
+}
+
+.lp-entry-title {
+    font-size: 1.8rem;
+    margin: .3rem 0 .9rem;
+}
+
+.lp-entry .lp-lined {
+    min-height: 6rem;
+    margin-bottom: .75rem;
+}
+
+.lp-streak {
+    position: absolute;
+    left: -18px;
+    bottom: 6px;
+    transform: rotate(-1deg);
+    box-shadow: 0 14px 24px -16px rgb(30 55 60 / .5);
+}
+
+.lp-chip {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1.5px solid var(--edge);
+    background: var(--card);
+    font-weight: 600;
+}
+
+.lp-chip-wide {
+    min-width: 84px;
+}
+
+.lp-lined {
+    font-family: var(--font-page);
+    font-size: 1.05rem;
+    line-height: 2rem;
+    background-image: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--rule) calc(2rem - 1px) 2rem);
+}
+
+.lp-sample {
+    min-height: 6rem;
+    font-size: 1.05rem;
+}
+
+.lp-sample strong {
+    font-size: 1.3rem;
+}
+
+.lp-sample .voice-hand {
+    color: var(--stamp);
+}
+
+.lp-tape {
+    position: absolute;
+    z-index: 3;
+    height: 1.7rem;
+    border-radius: 3px;
+    pointer-events: none;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .12);
+    background-image: repeating-linear-gradient(90deg, transparent 0 .5rem, rgb(255 255 255 / .35) .5rem 1rem);
+}
+
+.lp-tape-butter {
+    background-color: var(--tape-3);
+}
+
+.lp-tape-sage {
+    background-color: var(--tape-1);
+}
+
+.lp-tape-rose {
+    background-color: var(--tape-2);
+}
+
+/* notebooks */
+.lp-covers {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem;
+}
+
+.lp-drop {
+    margin-top: 1.5rem;
+}
+
+/* features */
+.lp-bento {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.lp-card {
+    background: var(--paper);
+    border: 1.5px solid color-mix(in oklab, var(--edge) 32%, transparent);
+    border-radius: 26px;
+    padding: 2rem;
+    box-shadow: 0 18px 36px -22px rgb(30 55 60 / .5);
+}
+
+:root[data-theme="dark"] .lp-card {
+    box-shadow: 0 1px 0 rgb(255 255 255 / .04) inset, 0 18px 36px -18px rgb(0 0 0 / .75);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .lp-card {
+        box-shadow: 0 1px 0 rgb(255 255 255 / .04) inset, 0 18px 36px -18px rgb(0 0 0 / .75);
+    }
+}
+
+.lp-span-4 {
+    grid-column: span 4;
+}
+
+.lp-span-2 {
+    grid-column: span 2;
+}
+
+.lp-butter {
+    background: #F1E0A6;
+    border-color: transparent;
+    color: #22252B;
+}
+
+.lp-sage {
+    background: #A9CBBE;
+    border-color: transparent;
+    color: #22252B;
+}
+
+.lp-butter .ks-day {
+    background: #fff;
+    color: #4B5058;
+    border-color: #5F6C79;
+}
+
+.lp-butter .ks-day[data-done="true"] {
+    color: #1F6B5A;
+    border-color: #1F6B5A;
+    box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1F6B5A;
+}
+
+/* how it works */
+.lp-how {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 3rem;
+    padding: 3.5rem 3.5rem 3.5rem 5rem !important;
+}
+
+.lp-how::before {
+    content: none;
+}
+
+.lp-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.8rem;
+}
+
+.lp-steps li {
+    display: grid;
+    grid-template-columns: 3.2rem minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.lp-steps .ks-eyebrow {
+    font-size: 3.2rem;
+}
+
+.lp-steps p {
+    line-height: 1.6;
+    margin-top: .3rem;
+}
+
+/* private band (dark by design in both themes) */
+.lp-private {
+    background: #14282B;
+    color: #F3F6F4;
+    padding: 96px 0;
+    scroll-margin-top: 1.5rem;
+}
+
+.lp-private-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4rem;
+    align-items: center;
+}
+
+.lp-private p {
+    font-size: 1.15rem;
+    line-height: 1.7;
+    color: #C9D6D2;
+}
+
+.lp-private .ks-title {
+    color: #F3F6F4;
+}
+
+.lp-mint {
+    color: #7CCBB0 !important;
+    font-size: 1.6rem;
+}
+
+/* cta + footer */
+.lp-cta {
+    text-align: center;
+    padding: 4.5rem 2rem 4.5rem 4.5rem !important;
+}
+
+.lp-cta::before {
+    content: none;
+}
+
+.lp-cta .ks-eyebrow {
+    font-size: 1.8rem;
+}
+
+.lp-cta-title {
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    margin: .5rem auto 1.8rem;
+    max-width: 34rem;
+}
+
+.lp-big-btn {
+    min-height: 54px;
+    padding: 0 2rem;
+    font-size: 1.1rem;
+}
+
+.lp-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-bottom: 48px;
+}
+
+.lp-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 .5rem;
+    color: var(--ink-soft);
+}
+
+@media (hover: hover) {
+    .lp-footer a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+}
+
+.lp-foot-brand {
+    font-size: 1.3rem;
+}
+
+@media (max-width: 900px) {
+    .lp-hero,
+    .lp-how,
+    .lp-private-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lp-hero {
+        padding-top: 24px;
+        padding-bottom: 72px;
+        gap: 2.25rem;
+    }
+
+    .lp-section {
+        padding-bottom: 76px;
+    }
+
+    .lp-private {
+        padding: 72px 0;
+    }
+
+    .lp-private-grid {
+        gap: 2rem;
+    }
+
+    .lp-bento,
+    .lp-covers {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .lp-drop {
+        margin-top: 0;
+    }
+
+    .lp-span-4,
+    .lp-span-2 {
+        grid-column: 1 / -1;
+    }
+
+    .lp-links {
+        display: none;
+    }
+
+    .lp-stage {
+        height: 510px;
+    }
+
+    .lp-how {
+        gap: 2rem;
+        padding: 2.5rem 2rem 2.5rem 3.5rem !important;
+    }
+
+    .lp-cta {
+        padding: 3.25rem 1.75rem 3.25rem 3.5rem !important;
+    }
+}
+
+@media (max-width: 639px) {
+    .lp-wrap {
+        padding-inline: 18px;
+    }
+
+    .lp-brand {
+        font-size: 1.35rem;
+    }
+
+    .lp-brand .ks-eyebrow {
+        display: none;
+    }
+
+    .lp-nav {
+        gap: .5rem;
+        min-height: 72px;
+    }
+
+    .lp-nav .lp-row {
+        gap: .4rem;
+    }
+
+    .lp-nav .ks-btn {
+        padding-inline: .75rem;
+        font-size: .875rem;
+    }
+
+    .lp-hero {
+        padding-top: 20px;
+        padding-bottom: 64px;
+    }
+
+    .lp-section {
+        padding-bottom: 68px;
+    }
+
+    .lp-last {
+        padding-top: 16px;
+        padding-bottom: 72px;
+    }
+
+    .lp-stage {
+        height: 500px;
+    }
+
+    .lp-cover-tilt {
+        width: 170px;
+        right: 0;
+    }
+
+    .lp-entry {
+        width: min(100%, 24rem);
+        height: auto;
+        min-height: 360px;
+        padding: 1.85rem 1.35rem 5.5rem 2.95rem !important;
+    }
+
+    .lp-entry::after {
+        left: 2.2rem;
+    }
+
+    .lp-streak {
+        left: 0;
+        bottom: 0;
+        max-width: 100%;
+        padding: .95rem 1.15rem;
+        gap: .85rem;
+    }
+
+    .lp-covers {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+    }
+
+    .lp-covers .ks-cover {
+        max-width: 18rem;
+        width: 100%;
+        margin-inline: auto;
+    }
+
+    .lp-how {
+        padding: 2.25rem 1.35rem 2.25rem 2.85rem !important;
+    }
+
+    .lp-how::after,
+    .lp-cta::after {
+        left: 2.2rem;
+    }
+
+    .lp-cta {
+        padding: 2.75rem 1.35rem 2.75rem 2.85rem !important;
+    }
+
+    .lp-steps li {
+        grid-template-columns: 2.4rem minmax(0, 1fr);
+        gap: .75rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lp-cover-tilt,
+    .lp-entry,
+    .lp-streak,
+    .lp-tape {
+        transform: none !important;
+    }
+}

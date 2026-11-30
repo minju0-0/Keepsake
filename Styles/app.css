@@ -1,0 +1,950 @@
+@import "tailwindcss";
+@import "./landing.css";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+/* Self-hosted fonts (wwwroot/fonts/) */
+@font-face {
+    font-family: "Literata";
+    src: url("/fonts/literata-latin-ext.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Literata";
+    src: url("/fonts/literata-latin.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Literata";
+    src: url("/fonts/literata-italic-latin-ext.woff2") format("woff2");
+    font-weight: 400 700;
+    font-style: italic;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Literata";
+    src: url("/fonts/literata-italic-latin.woff2") format("woff2");
+    font-weight: 400 700;
+    font-style: italic;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Hanken Grotesk";
+    src: url("/fonts/hanken-grotesk-latin-ext.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Hanken Grotesk";
+    src: url("/fonts/hanken-grotesk-latin.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Caveat";
+    src: url("/fonts/caveat-latin-ext.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Caveat";
+    src: url("/fonts/caveat-latin.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Courier Prime";
+    src: url("/fonts/courier-prime-400-latin.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Courier Prime";
+    src: url("/fonts/courier-prime-700-latin.woff2") format("woff2");
+    font-weight: 700;
+    font-display: swap;
+}
+
+/* ───────── Keepsake · tokens ───────── */
+@theme {
+    --font-ui: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --font-page: "Literata", Georgia, serif;
+    --font-hand: "Caveat", "Segoe Print", cursive;
+    --font-mono: "Courier Prime", ui-monospace, "Cascadia Code", Menlo, monospace;
+
+    --color-desk: var(--desk);
+    --color-paper: var(--paper);
+    --color-card: var(--card);
+    --color-ink: var(--ink);
+    --color-ink-soft: var(--ink-soft);
+    --color-rule: var(--rule);
+    --color-edge: var(--edge);
+    --color-accent: var(--accent);
+    --color-on-accent: var(--on-accent);
+    --color-stamp: var(--stamp);
+    --color-danger: var(--danger);
+    --color-danger-soft: var(--danger-soft);
+}
+
+:root {
+    color-scheme: light;
+    --desk: #CFDDD8;
+    --dot: #B6CAC3;
+    --ring: #BED1CA;
+    --paper: #FBFBF7;
+    --card: #FFFFFF;
+    --ink: #22252B;
+    --ink-soft: #4B5058;
+    --rule: #CBD9E6;
+    --edge: #5F6C79;
+    --accent: #2C4F7C;
+    --on-accent: #FBFBF7;
+    --stamp: #1F6B5A;
+    --danger: #A33F16;
+    --danger-soft: #F9EAE3;
+    --tape-1: #A9CBBE;
+    --tape-2: #F0C9C0;
+    --tape-3: #F1E0A6;
+    --stack-1: #EEF1EC;
+    --stack-2: #E2E8E3;
+    --shadow: 0 1px 0 rgb(255 255 255 / .6) inset, 0 18px 40px -18px rgb(30 55 60 / .45), 0 4px 10px -4px rgb(30 55 60 / .2);
+    --ease: cubic-bezier(.23, 1, .32, 1);
+    --r-sm: 12px;
+    --r-md: 16px;
+    --r-lg: 26px;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --desk: #11181A;
+    --dot: #1B2628;
+    --ring: #1A2527;
+    --paper: #1B1F22;
+    --card: #242A2E;
+    --ink: #E8ECEF;
+    --ink-soft: #AEB7C2;
+    --rule: #323B45;
+    --edge: #8993A0;
+    --accent: #8FB3E3;
+    --on-accent: #10161F;
+    --stamp: #7CCBB0;
+    --danger: #F08A5D;
+    --danger-soft: rgb(240 138 93 / 0.16);
+    --tape-1: #3B6258;
+    --tape-2: #6A4A47;
+    --tape-3: #6B6038;
+    --stack-1: #171B1E;
+    --stack-2: #13171A;
+    --shadow: 0 1px 0 rgb(255 255 255 / .04) inset, 0 18px 40px -16px rgb(0 0 0 / .75);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --desk: #11181A;
+        --dot: #1B2628;
+        --ring: #1A2527;
+        --paper: #1B1F22;
+        --card: #242A2E;
+        --ink: #E8ECEF;
+        --ink-soft: #AEB7C2;
+        --rule: #323B45;
+        --edge: #8993A0;
+        --accent: #8FB3E3;
+        --on-accent: #10161F;
+        --stamp: #7CCBB0;
+        --danger: #F08A5D;
+        --danger-soft: rgb(240 138 93 / 0.16);
+        --tape-1: #3B6258;
+        --tape-2: #6A4A47;
+        --tape-3: #6B6038;
+        --stack-1: #171B1E;
+        --stack-2: #13171A;
+        --shadow: 0 1px 0 rgb(255 255 255 / .04) inset, 0 18px 40px -16px rgb(0 0 0 / .75);
+    }
+}
+
+/* ───────── base + the desk the notebook sits on ───────── */
+html {
+    background: var(--desk);
+}
+
+body {
+    font-family: var(--font-ui);
+    color: var(--ink);
+    background: transparent;
+    position: relative;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+/* desk: dot-grid cloth + two faint ring stamps, like cup marks */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 7% 82%, transparent 0 6.2rem, var(--ring) 6.25rem 6.4rem, transparent 6.45rem),
+        radial-gradient(circle at 7% 82%, transparent 0 5.5rem, var(--ring) 5.55rem 5.62rem, transparent 5.67rem),
+        radial-gradient(circle at 94% 14%, transparent 0 4.2rem, var(--ring) 4.25rem 4.38rem, transparent 4.43rem),
+        radial-gradient(var(--dot) 1.3px, transparent 1.7px) 0 0 / 24px 24px;
+}
+
+/* desk stickers: scalloped washi dots peeking out from behind the sheet (wide screens only) */
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    display: none;
+    background:
+        radial-gradient(circle at 3.2% 24%, var(--tape-2) 0 1.9rem, transparent 1.95rem),
+        radial-gradient(circle at 3.2% 24%, transparent 0 1.35rem, rgb(255 255 255 / .55) 1.37rem 1.42rem, transparent 1.45rem),
+        radial-gradient(circle at 96.8% 66%, var(--tape-3) 0 2.3rem, transparent 2.35rem),
+        radial-gradient(circle at 96.8% 66%, transparent 0 1.7rem, rgb(255 255 255 / .55) 1.72rem 1.77rem, transparent 1.8rem),
+        radial-gradient(circle at 2.4% 58%, var(--tape-1) 0 1.2rem, transparent 1.25rem);
+}
+
+@media (min-width: 1360px) {
+    body::after {
+        display: block;
+    }
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 8px;
+}
+
+h1[tabindex="-1"]:focus,
+main[tabindex="-1"]:focus {
+    outline: none;
+}
+
+::selection {
+    background: color-mix(in oklab, var(--accent) 30%, transparent);
+}
+
+@layer components {
+    .ks-shell {
+        position: relative;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 1rem;
+    }
+
+    @media (min-width: 1024px) {
+        .ks-shell {
+            padding: 2.5rem 2rem 4rem;
+        }
+    }
+
+    /* washi tape across the sheet corners */
+    .ks-shell::after {
+        content: "";
+        position: absolute;
+        z-index: 3;
+        pointer-events: none;
+        left: 1rem;
+        bottom: 2.2rem;
+        width: 6.5rem;
+        height: 1.9rem;
+        transform: rotate(-38deg);
+        background: repeating-linear-gradient(90deg, transparent 0 .55rem, rgb(255 255 255 / .35) .55rem 1.1rem), var(--tape-1);
+        opacity: .9;
+        border-radius: 3px;
+        box-shadow: 0 1px 2px rgb(0 0 0 / .12);
+        -webkit-mask: linear-gradient(90deg, transparent 0, #000 3px calc(100% - 3px), transparent 100%);
+        mask: linear-gradient(90deg, transparent 0, #000 3px calc(100% - 3px), transparent 100%);
+    }
+
+    @media (max-width: 1023px) {
+        .ks-shell::after {
+            display: none;
+        }
+    }
+
+    .ks-sheet {
+        position: relative;
+        background-color: var(--paper);
+        border-radius: 6px var(--r-lg) var(--r-lg) 6px;
+        padding: 1.5rem 1.25rem 2.5rem 2.75rem;
+        box-shadow: 7px 7px 0 -1px var(--stack-1), 14px 14px 0 -2px var(--stack-2), var(--shadow);
+        background-image: radial-gradient(circle at 1.1rem 50%, var(--desk) 0 .3rem, color-mix(in oklab, var(--desk) 55%, #000) .33rem .4rem, transparent .46rem);
+        background-size: 2.2rem 3.2rem;
+        background-repeat: repeat-y;
+        background-position: 0 .6rem;
+    }
+
+    .ks-sheet > * {
+        position: relative;
+    }
+
+    .ks-sheet::after {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 2.2rem;
+        width: 1px;
+        background: color-mix(in oklab, var(--accent) 45%, transparent);
+        pointer-events: none;
+    }
+
+    /* tape holding the top-right corner */
+    .ks-sheet::before {
+        content: "";
+        position: absolute;
+        z-index: 3;
+        pointer-events: none;
+        top: -.7rem;
+        right: 2.5rem;
+        width: 6rem;
+        height: 1.7rem;
+        transform: rotate(3deg);
+        background: repeating-linear-gradient(90deg, transparent 0 .5rem, rgb(255 255 255 / .35) .5rem 1rem), var(--tape-3);
+        border-radius: 3px;
+        box-shadow: 0 1px 2px rgb(0 0 0 / .12);
+    }
+
+    @media (min-width: 1024px) {
+        .ks-sheet {
+            padding: 2.75rem 3.5rem 3.5rem 4.5rem;
+        }
+
+        .ks-sheet::after {
+            left: 3.5rem;
+        }
+    }
+
+    /* index tabs */
+    .ks-nav {
+        display: flex;
+        gap: .35rem;
+        align-items: end;
+        margin-bottom: -1px;
+        padding-left: 1.25rem;
+        overflow-x: auto;
+    }
+
+    .ks-tab {
+        min-height: 46px;
+        padding: 0 1.3rem;
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        font-weight: 500;
+        color: var(--ink-soft);
+        background: var(--card);
+        border-radius: 18px 18px 0 0;
+        border: 1px solid var(--rule);
+        border-bottom: 0;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: color .15s var(--ease), background-color .15s var(--ease);
+    }
+
+    @media (hover: hover) {
+        .ks-tab:hover {
+            color: var(--ink);
+        }
+    }
+
+    .ks-tab.is-active,
+    .ks-tab[aria-current="page"] {
+        color: var(--on-accent);
+        background: var(--accent);
+        border-color: var(--accent);
+    }
+
+    .ks-eyebrow {
+        font-family: var(--font-hand);
+        font-size: 1.45rem;
+        color: var(--stamp);
+        line-height: 1;
+    }
+
+    .ks-title {
+        font-family: var(--font-page);
+        font-weight: 600;
+        font-size: clamp(1.9rem, 4vw, 2.9rem);
+        line-height: 1.1;
+        letter-spacing: -.015em;
+    }
+
+    .ks-muted {
+        color: var(--ink-soft);
+    }
+
+    /* soft buttons */
+    .ks-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 1.2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .5rem;
+        border-radius: var(--r-sm);
+        font-weight: 600;
+        border: 1.5px solid var(--edge);
+        background: var(--card);
+        color: var(--ink);
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform .12s var(--ease), background-color .15s var(--ease), box-shadow .15s var(--ease);
+    }
+
+    @media (hover: hover) {
+        .ks-btn:hover:not(:disabled) {
+            background: color-mix(in oklab, var(--card) 88%, var(--accent));
+        }
+    }
+
+    .ks-btn:active:not(:disabled) {
+        transform: scale(.97);
+    }
+
+    .ks-btn-primary {
+        background: var(--accent);
+        color: var(--on-accent);
+        border-color: var(--accent);
+        box-shadow: 0 1px 0 rgb(255 255 255 / .22) inset, 0 8px 16px -10px var(--accent);
+    }
+
+    @media (hover: hover) {
+        .ks-btn-primary:hover:not(:disabled) {
+            background: color-mix(in oklab, var(--accent) 88%, var(--ink));
+        }
+    }
+
+    .ks-btn-danger {
+        background: var(--card);
+        color: var(--danger);
+        border-color: var(--danger);
+    }
+
+    @media (hover: hover) {
+        .ks-btn-danger:hover:not(:disabled) {
+            background: var(--danger-soft);
+        }
+    }
+
+    .ks-btn:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
+    .ks-field {
+        display: grid;
+        gap: .35rem;
+    }
+
+    .ks-field label {
+        font-weight: 500;
+        font-size: .9rem;
+    }
+
+    .ks-input {
+        min-height: 46px;
+        width: 100%;
+        font-size: 16px;
+        padding: .5rem 1rem;
+        color: var(--ink);
+        background: var(--card);
+        border: 1.5px solid var(--edge);
+        border-radius: var(--r-sm);
+    }
+
+    .ks-input::placeholder {
+        color: var(--ink-soft);
+        opacity: .8;
+    }
+
+    .ks-input.invalid {
+        border-color: var(--danger);
+    }
+
+    .validation-message {
+        margin-top: 0.25rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--danger);
+    }
+
+    /* auth stationery card */
+    .ks-auth-card {
+        position: relative;
+        background: var(--card);
+        border: 1.5px solid var(--rule);
+        border-radius: var(--r-md);
+        padding: 1.75rem;
+        box-shadow: 0 10px 26px -18px rgb(30 55 60 / .32);
+    }
+
+    .ks-auth-card::before {
+        content: "";
+        position: absolute;
+        top: -.6rem;
+        left: 1.6rem;
+        width: 4.5rem;
+        height: 1.25rem;
+        transform: rotate(-3deg);
+        background: repeating-linear-gradient(90deg, transparent 0 .4rem, rgb(255 255 255 / .35) .4rem .8rem), var(--tape-2);
+        border-radius: 3px;
+    }
+
+    /* streak: taped paper slip */
+    .ks-streak {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        flex-wrap: wrap;
+        padding: 1.1rem 1.5rem;
+        background: var(--card);
+        border: 1.5px dashed var(--edge);
+        border-radius: 22px;
+        transform: rotate(-.4deg);
+    }
+
+    .ks-streak::before {
+        content: "";
+        position: absolute;
+        top: -.6rem;
+        left: 1.6rem;
+        width: 4.2rem;
+        height: 1.3rem;
+        transform: rotate(-4deg);
+        background: repeating-linear-gradient(90deg, transparent 0 .4rem, rgb(255 255 255 / .35) .4rem .8rem), var(--tape-2);
+        border-radius: 3px;
+    }
+
+    .ks-streak-num {
+        font-family: var(--font-page);
+        font-size: 2.75rem;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--stamp);
+    }
+
+    .ks-days {
+        display: flex;
+        gap: .4rem;
+        flex-wrap: wrap;
+    }
+
+    .ks-day {
+        display: grid;
+        place-items: center;
+        width: 2.4rem;
+        height: 2.4rem;
+        border-radius: 50%;
+        border: 1.5px solid var(--edge);
+        font-size: .8rem;
+        color: var(--ink-soft);
+    }
+
+    .ks-day[data-done="true"] {
+        border-color: var(--stamp);
+        color: var(--stamp);
+        font-weight: 600;
+        box-shadow: inset 0 0 0 2px var(--card), inset 0 0 0 4px var(--stamp);
+    }
+
+    /* notebook covers: stitched spine, taped label, rounded outer edge */
+    .ks-grid {
+        display: grid;
+        gap: 2rem 1.75rem;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    }
+
+    .ks-cover {
+        --cover: var(--accent);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        aspect-ratio: 3 / 4;
+        padding: 1.4rem 1.25rem 1.25rem 2rem;
+        color: #FBFBF7;
+        text-align: left;
+        background:
+            linear-gradient(90deg, rgb(0 0 0 / .2) 0 .95rem, rgb(255 255 255 / .07) .95rem 1.05rem, transparent 1.05rem),
+            radial-gradient(120% 80% at 80% 0%, rgb(255 255 255 / .09), transparent 60%),
+            var(--cover);
+        border-radius: 6px 24px 24px 6px;
+        box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 16px 28px -16px rgb(15 30 35 / .6);
+        transition: transform .25s var(--ease), box-shadow .25s var(--ease);
+    }
+
+    .ks-cover::before {
+        content: "";
+        position: absolute;
+        left: 1.3rem;
+        top: 1rem;
+        bottom: 1rem;
+        border-left: 2px dashed rgb(255 255 255 / .3);
+        pointer-events: none;
+    }
+
+    .ks-cover::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 1.2rem;
+        width: 7px;
+        background: rgb(0 0 0 / .26);
+        pointer-events: none;
+    }
+
+    @media (hover: hover) {
+        .ks-cover:hover {
+            transform: translateY(-5px) rotate(-.7deg);
+            box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 24px 34px -18px rgb(15 30 35 / .65);
+        }
+    }
+
+    .ks-label {
+        position: relative;
+        background: #FBFBF7;
+        color: #22252B;
+        padding: .85rem 1rem;
+        border-radius: 8px;
+        transform: rotate(-1.2deg);
+        margin-right: 1.5rem;
+        box-shadow: 0 2px 4px rgb(0 0 0 / .22);
+    }
+
+    .ks-label::before {
+        content: "";
+        position: absolute;
+        top: -.55rem;
+        left: 50%;
+        width: 3.2rem;
+        height: 1.05rem;
+        margin-left: -1.6rem;
+        transform: rotate(2deg);
+        background: var(--tape-3);
+        opacity: .92;
+        border-radius: 2px;
+    }
+
+    .ks-label h3 {
+        font-family: var(--font-page);
+        font-weight: 600;
+        font-size: 1.15rem;
+        line-height: 1.2;
+    }
+
+    .ks-cover small {
+        font-size: .85rem;
+        opacity: .95;
+    }
+
+    .ks-cover[data-tone="moss"] { --cover: #3E5B45; }
+    .ks-cover[data-tone="ink"] { --cover: #2C4F7C; }
+    .ks-cover[data-tone="clay"] { --cover: #9A4A2E; }
+    .ks-cover[data-tone="plum"] { --cover: #5B3F5E; }
+    .ks-cover[data-tone="ochre"] { --cover: #7D5F18; }
+
+    /* entries: dashed rules, soft hover pad */
+    .ks-entry {
+        display: grid;
+        grid-template-columns: 4.5rem 1fr auto;
+        gap: 1rem;
+        align-items: center;
+        min-height: 68px;
+        padding: .55rem .9rem;
+        margin-inline: -.9rem;
+        border-radius: var(--r-md);
+        border-bottom: 1.5px dashed var(--rule);
+        transition: background-color .15s var(--ease);
+    }
+
+    @media (max-width: 639px) {
+        .ks-entry {
+            grid-template-columns: 1fr;
+            gap: .4rem;
+        }
+    }
+
+    @media (hover: hover) {
+        .ks-entry:hover {
+            background: color-mix(in oklab, var(--card) 70%, transparent);
+        }
+    }
+
+    .ks-entry-date {
+        font-family: var(--font-hand);
+        font-size: 1.4rem;
+        color: var(--stamp);
+        line-height: 1;
+    }
+
+    .ks-canvas {
+        font-family: var(--font-page);
+        font-size: 1.125rem;
+        line-height: 2rem;
+        min-height: 60vh;
+        outline: none;
+        padding-top: .25rem;
+        color: var(--ink);
+        word-break: break-word;
+    }
+
+    .ks-canvas.is-ruled {
+        background-image: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--rule) calc(2rem - 1px) 2rem);
+    }
+
+    .ks-canvas[data-empty="true"]::before {
+        content: attr(data-placeholder);
+        color: var(--ink-soft);
+        opacity: .75;
+        pointer-events: none;
+    }
+
+    .ks-canvas h1 {
+        font-family: var(--font-page);
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 2rem;
+        margin: 0 0 .25rem;
+    }
+
+    .ks-canvas h2 {
+        font-family: var(--font-page);
+        font-size: 1.6rem;
+        line-height: 2rem;
+        font-weight: 600;
+        margin: 0 0 .25rem;
+    }
+
+    .ks-canvas p,
+    .ks-canvas div:not([data-photo-id]):not([data-editor-ui]) {
+        min-height: 2rem;
+        line-height: 2rem;
+    }
+
+    .ks-toolbar {
+        position: sticky;
+        top: .5rem;
+        z-index: 15;
+        display: flex;
+        gap: .3rem;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: .4rem;
+        background: var(--card);
+        border: 1.5px solid var(--edge);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+    }
+
+    .voice-book { font-family: var(--font-page); }
+    .voice-sans { font-family: var(--font-ui); }
+    .voice-hand { font-family: var(--font-hand); font-size: 1.35em; }
+    .voice-mono { font-family: var(--font-mono); font-size: .95em; }
+
+    .ks-tool {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 .6rem;
+        display: inline-grid;
+        place-items: center;
+        border-radius: var(--r-sm);
+        font-weight: 600;
+        color: var(--ink);
+        cursor: pointer;
+        transition: background-color .15s var(--ease), transform .12s var(--ease);
+    }
+
+    @media (hover: hover) {
+        .ks-tool:hover:not(:disabled) {
+            background: color-mix(in oklab, var(--ink) 6%, transparent);
+        }
+    }
+
+    .ks-tool:active {
+        transform: scale(.95);
+    }
+
+    .ks-tool[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    .ks-select {
+        min-height: 44px;
+        font-size: 16px;
+        padding: 0 .8rem;
+        border-radius: var(--r-sm);
+        background: var(--card);
+        color: var(--ink);
+        border: 1.5px solid var(--edge);
+    }
+
+    /* inline mounted photos (polaroid-style print mat matching .ks-photo) */
+    .ks-photo,
+    .entry-photo-block {
+        margin: 1rem 0;
+        max-width: 100%;
+    }
+
+    .entry-photo-card {
+        display: inline-block;
+        max-width: min(100%, 34rem);
+        padding: .6rem .6rem .75rem;
+        background: var(--card);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        box-shadow: var(--shadow);
+        transform: rotate(-.5deg);
+    }
+
+    .entry-photo-frame {
+        position: relative;
+        min-height: 120px;
+        overflow: hidden;
+        background: var(--paper);
+    }
+
+    .entry-photo-frame img {
+        display: block;
+        max-height: 26rem;
+        width: 100%;
+        object-fit: cover;
+        border-radius: 3px;
+    }
+
+    .entry-photo-footer {
+        margin-top: .5rem;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .entry-photo-caption {
+        flex: 1;
+        min-width: 0;
+        font-family: var(--font-hand);
+        font-size: 1.25rem;
+        color: var(--ink-soft);
+        outline: none;
+    }
+
+    .entry-photo-caption:empty::before {
+        content: attr(data-placeholder);
+        opacity: .75;
+    }
+
+    .entry-photo-remove {
+        display: inline-grid;
+        place-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: var(--r-sm);
+        border: 1.5px solid var(--edge);
+        background: transparent;
+        color: var(--ink-soft);
+        cursor: pointer;
+    }
+
+    .entry-photo-remove svg {
+        width: 1rem;
+        height: 1rem;
+    }
+
+    .ks-saved {
+        font-family: var(--font-hand);
+        font-size: 1.25rem;
+        color: var(--stamp);
+    }
+
+    .ks-alert {
+        padding: .8rem 1rem;
+        background: var(--card);
+        border: 1.5px solid var(--stamp);
+        border-radius: var(--r-sm);
+    }
+
+    .ks-alert-error {
+        border-color: var(--danger);
+        background: var(--danger-soft);
+    }
+
+    .popover-menu {
+        background: var(--card);
+        border: 1.5px solid var(--edge);
+        border-radius: var(--r-sm);
+        box-shadow: var(--shadow);
+    }
+
+    .ks-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: grid;
+        place-items: center;
+        padding: 1rem;
+        background: rgb(8 16 20 / .55);
+        animation: ks-fade .18s var(--ease);
+    }
+
+    .ks-dialog {
+        width: min(100%, 30rem);
+        background: var(--paper);
+        border: 1.5px solid var(--edge);
+        border-radius: 26px;
+        padding: 1.75rem;
+        box-shadow: var(--shadow);
+        animation: ks-rise .25s var(--ease);
+    }
+
+    .skeleton-line {
+        border-radius: 6px;
+        background: linear-gradient(90deg, var(--rule) 0%, color-mix(in oklab, var(--rule) 45%, var(--paper)) 50%, var(--rule) 100%);
+        background-size: 200% 100%;
+        animation: ks-shimmer 1.4s ease-in-out infinite;
+    }
+}
+
+@keyframes ks-fade {
+    from { opacity: 0; }
+}
+
+@keyframes ks-rise {
+    from { opacity: 0; transform: translateY(8px) scale(.96); }
+}
+
+@keyframes ks-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+
+    .ks-cover:hover {
+        transform: none;
+    }
+}
