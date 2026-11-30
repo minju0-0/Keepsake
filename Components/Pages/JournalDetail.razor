@@ -1,0 +1,516 @@
+@page "/journals/{JournalId:guid}"
+@using System.Globalization
+@inject IJournalService JournalService
+@inject IEntryService EntryService
+@inject IExportService ExportService
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<PageTitle>@(journal?.Title ?? "Notebook") - Keepsake</PageTitle>
+
+<section class="space-y-6">
+    <div>
+        <a href="/" class="ks-muted inline-flex min-h-[44px] items-center text-sm underline underline-offset-4">
+            ← All notebooks
+        </a>
+    </div>
+
+    @if (loading)
+    {
+        <div class="space-y-3 py-4" aria-busy="true">
+            <div class="skeleton-line h-8 w-1/3"></div>
+            <div class="skeleton-line h-4 w-1/2"></div>
+        </div>
+    }
+    else if (journal is null)
+    {
+        <div class="space-y-4">
+            <StatusBanner Message="@(errorMessage ?? "Notebook not found.")" Kind="error" Dismissible="false" />
+            <a href="/" class="ks-btn">← All notebooks</a>
+        </div>
+    }
+    else
+    {
+        <header class="mt-2 flex flex-wrap items-end justify-between gap-4">
+            <div class="min-w-0">
+                <p class="ks-eyebrow">
+                    @(entriesPage is not null ? Labels.Count(entriesPage.Items.Count, "entry", "entries") : "notebook") · updated @Dates.ShortDate(journal.UpdatedAt)
+                </p>
+                <h1 class="ks-title">@journal.Title</h1>
+                @if (!string.IsNullOrWhiteSpace(journal.Description))
+                {
+                    <p class="ks-muted mt-2 max-w-[65ch] text-sm">@journal.Description</p>
+                }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="ks-btn" disabled="@exporting" @onclick="() => ExportJournalFromMenuAsync(true)">
+                    Export PDF
+                </button>
+                <button type="button" class="ks-btn" disabled="@exporting" @onclick="() => ExportJournalFromMenuAsync(false)">
+                    Export Word
+                </button>
+                <button type="button" class="ks-btn !px-2.5" aria-label="Rename notebook" title="Rename notebook" @onclick="OpenRenameModal">
+                    <Icon Name="edit" Class="size-4" />
+                </button>
+                <button type="button" class="ks-btn ks-btn-danger !px-2.5" aria-label="Delete notebook" title="Delete notebook" @onclick="OpenDeleteDialog">
+                    <Icon Name="trash" Class="size-4" />
+                </button>
+                <a href="/journals/@JournalId/entries/new" class="ks-btn ks-btn-primary no-underline">+ New entry</a>
+            </div>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(statusMessage))
+        {
+            <StatusBanner Message="@statusMessage" Kind="success" AutoDismissSuccess="true" />
+        }
+
+        @if (!string.IsNullOrWhiteSpace(entriesError))
+        {
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex-1">
+                    <StatusBanner Message="@entriesError" Kind="error" Dismissible="false" />
+                </div>
+                <button type="button" class="ks-btn" @onclick="() => LoadEntriesAsync(currentPage)">
+                    <Icon Name="refresh" Class="size-4" />
+                    <span>Try again</span>
+                </button>
+            </div>
+        }
+
+        @if (entriesLoading)
+        {
+            <div class="space-y-4 py-4" aria-busy="true" aria-label="Loading entries">
+                @for (var i = 0; i < 4; i++)
+                {
+                    <div class="ks-entry">
+                        <div class="skeleton-line h-5 w-14"></div>
+                        <div class="space-y-2">
+                            <div class="skeleton-line h-5 w-1/3"></div>
+                            <div class="skeleton-line h-4 w-2/3"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else if (entriesPage is null || entriesPage.Items.Count == 0)
+        {
+            <EmptyState Title="No pages yet."
+                        Description="Open your first ruled page in this notebook to write with headings, voices, and inline photos."
+                        Variant="entries">
+                <ActionContent>
+                    <a href="/journals/@JournalId/entries/new" class="ks-btn ks-btn-primary">+ New entry</a>
+                </ActionContent>
+            </EmptyState>
+        }
+        else
+        {
+            <ul class="mt-8" role="list">
+                @foreach (var entry in entriesPage.Items)
+                {
+                    var manilaDate = Dates.ToManila(entry.CreatedAt);
+                    var excerpt = HtmlContentHelper.Excerpt(entry.ContentHtml, 140);
+                    <li class="ks-entry">
+                        <span class="ks-entry-date">@manilaDate.ToString("MMM d", CultureInfo.InvariantCulture)</span>
+                        <a href="/entries/@entry.Id" class="min-w-0 text-inherit no-underline hover:underline focus-visible:underline">
+                            <span class="block truncate text-lg font-semibold" style="font-family:var(--font-page)">@entry.Title</span>
+                            @if (!string.IsNullOrWhiteSpace(excerpt))
+                            {
+                                <span class="ks-muted block truncate text-sm">@excerpt</span>
+                            }
+                        </a>
+                        <div class="flex flex-wrap gap-1">
+                            <a href="/entries/@entry.Id" class="ks-btn !border-transparent">Edit</a>
+                            <button type="button"
+                                    class="ks-btn !border-transparent text-danger"
+                                    aria-label="Move @entry.Title to recently deleted"
+                                    @onclick="() => PromptSoftDeleteEntry(entry)">
+                                Delete
+                            </button>
+                        </div>
+                    </li>
+                }
+            </ul>
+
+            @if (entriesPage.HasPreviousPage || entriesPage.HasNextPage)
+            {
+                <nav class="mt-10 flex items-center justify-center gap-3" aria-label="Entries pagination">
+                    <button type="button"
+                            class="ks-btn"
+                            disabled="@(!entriesPage.HasPreviousPage || entriesLoading)"
+                            @onclick="() => LoadEntriesAsync(currentPage - 1)">
+                        ← Prev
+                    </button>
+                    <span class="ks-muted text-sm tabular-nums">Page @entriesPage.Page</span>
+                    <button type="button"
+                            class="ks-btn"
+                            disabled="@(!entriesPage.HasNextPage || entriesLoading)"
+                            @onclick="() => LoadEntriesAsync(currentPage + 1)">
+                        Next →
+                    </button>
+                </nav>
+            }
+        }
+    }
+</section>
+
+<JournalFormModal Open="renameOpen"
+                  IsEdit="true"
+                  Form="renameForm"
+                  Busy="saving"
+                  ErrorMessage="@modalError"
+                  OnSave="SaveRenameAsync"
+                  OnCancel="CloseRenameModal" />
+
+<ConfirmDialog Open="deleteOpen"
+               Title="Delete this notebook?"
+               Message="@($"Deleting \"{journal?.Title}\" permanently removes this notebook, its pages, and any inline photos.")"
+               ConfirmLabel="Delete notebook"
+               BusyLabel="Deleting..."
+               IsDanger="true"
+               Busy="deleting"
+               ErrorMessage="@deleteError"
+               OnConfirm="ConfirmDeleteAsync"
+               OnCancel="CloseDeleteDialog" />
+
+<ConfirmDialog Open="@(trashingEntry is not null)"
+               Title="Move page to Recently deleted?"
+               Message="@($"\"{trashingEntry?.Title}\" will move to Recently deleted where you can restore it later.")"
+               ConfirmLabel="Move to Trash"
+               BusyLabel="Moving..."
+               IsDanger="true"
+               Busy="trashing"
+               ErrorMessage="@trashError"
+               OnConfirm="ConfirmSoftDeleteEntryAsync"
+               OnCancel="CancelSoftDeleteEntry" />
+
+@code {
+    private const int PageSize = 10;
+
+    [Parameter] public Guid JournalId { get; set; }
+
+    private Journal? journal;
+    private bool loading = true;
+    private string? errorMessage;
+    private string? statusMessage;
+
+    private PagedResult<Entry>? entriesPage;
+    private int currentPage = 1;
+    private bool entriesLoading = true;
+    private string? entriesError;
+
+    private bool exportMenuOpen;
+    private ElementReference exportTriggerRef;
+    private ElementReference exportMenuRef;
+
+    private Guid? openEntryMenuId;
+    private ElementReference activeEntryMenuRef;
+
+    private bool renameOpen;
+    private JournalForm renameForm = new();
+    private bool saving;
+    private string? modalError;
+
+    private bool deleteOpen;
+    private bool deleting;
+    private string? deleteError;
+
+    private Entry? trashingEntry;
+    private bool trashing;
+    private string? trashError;
+    private bool exporting;
+
+    private string CoverThemeClass => (JournalId.ToByteArray()[0] % 8) switch
+    {
+        0 => "cover-moss",
+        1 => "cover-ink",
+        2 => "cover-mustard",
+        3 => "cover-slate",
+        4 => "cover-clay-rose",
+        5 => "cover-teal",
+        6 => "cover-plum",
+        _ => "cover-oatmeal"
+    };
+
+    private static IEnumerable<IGrouping<string, Entry>> GroupEntriesByMonth(IReadOnlyList<Entry> items) =>
+        items.GroupBy(e => Dates.ToManila(e.CreatedAt).ToString("MMMM yyyy", CultureInfo.InvariantCulture));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        errorMessage = null;
+        openEntryMenuId = null;
+        exportMenuOpen = false;
+
+        var result = await JournalService.GetByIdAsync(JournalId);
+        loading = false;
+
+        if (!result.Success || result.Data is null)
+        {
+            journal = null;
+            errorMessage = result.ErrorMessage;
+            return;
+        }
+
+        journal = result.Data;
+        await LoadEntriesAsync(1);
+    }
+
+    private async Task LoadEntriesAsync(int page)
+    {
+        entriesLoading = true;
+        entriesError = null;
+        openEntryMenuId = null;
+        currentPage = Math.Max(1, page);
+
+        var result = await EntryService.GetByJournalAsync(JournalId, currentPage, PageSize);
+        entriesLoading = false;
+
+        if (!result.Success || result.Data is null)
+        {
+            entriesError = result.ErrorMessage;
+            return;
+        }
+
+        entriesPage = result.Data;
+        if (entriesPage.Items.Count == 0 && currentPage > 1)
+        {
+            await LoadEntriesAsync(currentPage - 1);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (exportMenuOpen)
+        {
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", exportMenuRef);
+        }
+        if (openEntryMenuId is not null)
+        {
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", activeEntryMenuRef);
+        }
+    }
+
+    private void ToggleExportMenu()
+    {
+        openEntryMenuId = null;
+        exportMenuOpen = !exportMenuOpen;
+    }
+
+    private async Task HandleExportTriggerKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && exportMenuOpen) exportMenuOpen = false;
+        else if (e.Key == "ArrowDown")
+        {
+            exportMenuOpen = true;
+            await Task.Yield();
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", exportMenuRef);
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.focusFirstItem", exportMenuRef);
+        }
+    }
+
+    private async Task HandleExportMenuKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            exportMenuOpen = false;
+            await exportTriggerRef.FocusAsync();
+        }
+    }
+
+    private void ToggleEntryMenu(Guid entryId)
+    {
+        exportMenuOpen = false;
+        openEntryMenuId = openEntryMenuId == entryId ? null : entryId;
+    }
+
+    private async Task HandleEntryTriggerKeyDown(KeyboardEventArgs e, Guid entryId)
+    {
+        if (e.Key == "Escape" && openEntryMenuId == entryId) openEntryMenuId = null;
+        else if (e.Key == "ArrowDown")
+        {
+            openEntryMenuId = entryId;
+            await Task.Yield();
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", activeEntryMenuRef);
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.focusFirstItem", activeEntryMenuRef);
+        }
+    }
+
+    private void HandleEntryMenuKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            openEntryMenuId = null;
+        }
+    }
+
+    private async Task ExportJournalFromMenuAsync(bool pdf)
+    {
+        exportMenuOpen = false;
+        await ExportJournalAsync(pdf);
+    }
+
+    private async Task ExportSingleEntryAsync(Guid entryId, bool pdf)
+    {
+        openEntryMenuId = null;
+        if (exporting) return;
+        exporting = true;
+        entriesError = null;
+        statusMessage = null;
+
+        try
+        {
+            var result = pdf
+                ? await ExportService.ExportEntryPdfAsync(entryId)
+                : await ExportService.ExportEntryDocxAsync(entryId);
+
+            if (!result.Success || result.Data is null)
+            {
+                entriesError = result.ErrorMessage ?? "Could not export entry.";
+                return;
+            }
+
+            using var stream = new MemoryStream(result.Data.Bytes);
+            using var streamRef = new DotNetStreamReference(stream);
+            await JS.InvokeVoidAsync("keepsakeFiles.downloadStream", result.Data.FileName, result.Data.ContentType, streamRef);
+            statusMessage = $"Exported {result.Data.FileName}.";
+        }
+        catch (Exception ex)
+        {
+            entriesError = $"Export failed: {ex.Message}";
+        }
+        finally
+        {
+            exporting = false;
+        }
+    }
+
+    private void OpenRenameModal()
+    {
+        if (journal is null) return;
+        renameForm = new JournalForm { Title = journal.Title, Description = journal.Description };
+        modalError = null;
+        statusMessage = null;
+        renameOpen = true;
+    }
+
+    private void CloseRenameModal()
+    {
+        if (!saving) renameOpen = false;
+    }
+
+    private async Task SaveRenameAsync()
+    {
+        if (saving) return;
+        saving = true;
+        modalError = null;
+
+        var result = await JournalService.RenameAsync(JournalId, renameForm);
+        saving = false;
+
+        if (!result.Success || result.Data is null)
+        {
+            modalError = result.ErrorMessage;
+            return;
+        }
+
+        journal = result.Data;
+        renameOpen = false;
+        statusMessage = result.InfoMessage;
+    }
+
+    private void OpenDeleteDialog()
+    {
+        deleteError = null;
+        deleteOpen = true;
+    }
+
+    private void CloseDeleteDialog()
+    {
+        if (!deleting) deleteOpen = false;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (deleting) return;
+        deleting = true;
+        deleteError = null;
+
+        var result = await JournalService.DeleteAsync(JournalId);
+        deleting = false;
+
+        if (!result.Success)
+        {
+            deleteError = result.ErrorMessage;
+            return;
+        }
+
+        Navigation.NavigateTo("/", replace: true);
+    }
+
+    private void PromptSoftDeleteEntry(Entry entry)
+    {
+        trashingEntry = entry;
+        trashError = null;
+        statusMessage = null;
+    }
+
+    private void CancelSoftDeleteEntry()
+    {
+        if (!trashing) trashingEntry = null;
+    }
+
+    private async Task ConfirmSoftDeleteEntryAsync()
+    {
+        if (trashingEntry is null || trashing) return;
+        trashing = true;
+        trashError = null;
+
+        var result = await EntryService.SoftDeleteAsync(trashingEntry.Id);
+        trashing = false;
+
+        if (!result.Success)
+        {
+            trashError = result.ErrorMessage;
+            return;
+        }
+
+        trashingEntry = null;
+        statusMessage = result.InfoMessage;
+        await LoadEntriesAsync(currentPage);
+    }
+
+    private async Task ExportJournalAsync(bool pdf)
+    {
+        if (exporting) return;
+        exporting = true;
+        entriesError = null;
+        statusMessage = null;
+
+        try
+        {
+            var result = pdf
+                ? await ExportService.ExportJournalPdfAsync(JournalId)
+                : await ExportService.ExportJournalDocxAsync(JournalId);
+
+            if (!result.Success || result.Data is null)
+            {
+                entriesError = result.ErrorMessage ?? "Could not export notebook.";
+                return;
+            }
+
+            using var stream = new MemoryStream(result.Data.Bytes);
+            using var streamRef = new DotNetStreamReference(stream);
+            await JS.InvokeVoidAsync("keepsakeFiles.downloadStream", result.Data.FileName, result.Data.ContentType, streamRef);
+            statusMessage = $"Exported {result.Data.FileName}.";
+        }
+        catch (Exception ex)
+        {
+            entriesError = $"Export failed: {ex.Message}";
+        }
+        finally
+        {
+            exporting = false;
+        }
+    }
+}

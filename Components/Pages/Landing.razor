@@ -1,0 +1,242 @@
+@page "/welcome"
+@layout LandingLayout
+@using System.Globalization
+@inject IAuthService AuthService
+@inject IJSRuntime JS
+
+<PageTitle>Keepsake, a private place to write</PageTitle>
+
+<header class="lp-wrap lp-nav">
+    <a href="/welcome" class="lp-brand" aria-label="Keepsake home">
+        Keepsake<span class="ks-eyebrow">a place to write</span>
+    </a>
+
+    <nav class="lp-links" aria-label="Primary">
+        <a href="/welcome#features" @onclick='() => ScrollToSectionAsync("features")' @onclick:preventDefault>Features</a>
+        <a href="/welcome#notebooks" @onclick='() => ScrollToSectionAsync("notebooks")' @onclick:preventDefault>Notebooks</a>
+        <a href="/welcome#how" @onclick='() => ScrollToSectionAsync("how")' @onclick:preventDefault>How it works</a>
+        <a href="/welcome#private" @onclick='() => ScrollToSectionAsync("private")' @onclick:preventDefault>Privacy</a>
+    </nav>
+
+    <div class="lp-row">
+        <ThemeToggle />
+        @if (AuthService.CurrentUser is not null)
+        {
+            <a class="ks-btn ks-btn-primary" href="/">Open notebooks</a>
+        }
+        else
+        {
+            <a class="ks-btn" href="/sign-in">Sign in</a>
+            <a class="ks-btn ks-btn-primary" href="/sign-up">Start writing</a>
+        }
+    </div>
+</header>
+
+<main id="landing-main" tabindex="-1" class="focus:outline-none">
+    <section class="lp-wrap lp-hero">
+        <div>
+            <p class="ks-eyebrow lp-big-hand">@Dates.ToManila(DateTimeOffset.UtcNow).ToString("dddd, d MMMM", CultureInfo.InvariantCulture)</p>
+            <h1 class="ks-title lp-h1">Every day, a page of your own.</h1>
+            <p class="lp-lead">Keepsake is a private online journal that feels like a real notebook. Keep a class log, a gratitude list and a travel diary side by side, and write a little every day.</p>
+            <div class="lp-row lp-mt">
+                @if (AuthService.CurrentUser is not null)
+                {
+                    <a class="ks-btn ks-btn-primary" href="/">Open your notebooks</a>
+                }
+                else
+                {
+                    <a class="ks-btn ks-btn-primary" href="/sign-up">Start a notebook</a>
+                }
+                <a class="ks-btn" href="/welcome#how" @onclick='() => ScrollToSectionAsync("how")' @onclick:preventDefault>See how it works</a>
+            </div>
+            <p class="ks-muted lp-note">Just a username and a password. Nothing else to set up.</p>
+        </div>
+
+        <div class="lp-stage" aria-hidden="true">
+            <div class="ks-cover lp-cover-tilt" data-tone="moss">
+                <div class="ks-label"><h3>Small gratitudes</h3></div>
+                <small>41 entries</small>
+            </div>
+
+            <div class="ks-sheet lp-entry">
+                <span class="lp-tape lp-tape-butter" style="width:6rem;top:-.8rem;right:2.5rem;transform:rotate(3deg)"></span>
+                <p class="ks-eyebrow">Thu 26 Nov, 9:42 pm</p>
+                <h3 class="ks-title lp-entry-title">Graph traversal, finally</h3>
+                <div class="lp-lined"><b>BFS clicked</b> once I drew the queue on paper. Tomorrow: DFS with the stack, same graph.</div>
+                <div class="lp-row">
+                    <span class="lp-chip">B</span>
+                    <span class="lp-chip">H</span>
+                    <span class="lp-chip lp-chip-wide">Voice</span>
+                </div>
+            </div>
+
+            <div class="ks-streak lp-streak">
+                <div>
+                    <div class="ks-streak-num flex items-center gap-1.5 tabular-nums">
+                        <Icon Name="flame" Class="size-7 shrink-0 text-[var(--stamp)]" />
+                        <span>6</span>
+                    </div>
+                    <div class="ks-muted lp-tiny">day streak</div>
+                </div>
+                <ol class="ks-days">
+                    <li class="ks-day" data-done="true">M</li>
+                    <li class="ks-day" data-done="true">T</li>
+                    <li class="ks-day" data-done="true">W</li>
+                    <li class="ks-day" data-done="true">T</li>
+                    <li class="ks-day">F</li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-wrap lp-section" id="notebooks">
+        <div class="lp-head">
+            <p class="ks-eyebrow">one desk, many notebooks</p>
+            <h2 class="ks-title lp-h2">A notebook for every part of your life.</h2>
+        </div>
+        <div class="lp-covers">
+            <div class="ks-cover" data-tone="ink">
+                <div class="ks-label"><h3>CS 301 class log</h3></div>
+                <small>Lectures, labs and quiz nerves</small>
+            </div>
+            <div class="ks-cover lp-drop" data-tone="moss">
+                <div class="ks-label"><h3>Small gratitudes</h3></div>
+                <small>Three good things a day</small>
+            </div>
+            <div class="ks-cover" data-tone="clay">
+                <div class="ks-label"><h3>Dispatches from Samar</h3></div>
+                <small>Trips, ferries and food</small>
+            </div>
+            <div class="ks-cover lp-drop" data-tone="plum">
+                <div class="ks-label"><h3>Night reflections</h3></div>
+                <small>What today actually was</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-wrap lp-section" id="features">
+        <div class="lp-head">
+            <p class="ks-eyebrow">everything a journal needs</p>
+            <h2 class="ks-title lp-h2">Quiet tools that stay out of the way.</h2>
+        </div>
+        <div class="lp-bento">
+            <article class="lp-card lp-span-4">
+                <h3 class="ks-title lp-h3">A writing canvas on ruled lines</h3>
+                <p class="ks-muted lp-copy">Headings, bold text, a few sizes and a few voices, from a bookish serif to your own handwriting. Press Ctrl or Cmd + S and it is saved.</p>
+                <div class="lp-lined lp-sample">
+                    <strong>Lab 7, post-mortem</strong><br />
+                    <span class="voice-hand">off-by-one in the pager, fixed by lunch.</span>
+                </div>
+            </article>
+
+            <article class="lp-card lp-span-2 lp-butter">
+                <h3 class="ks-title lp-h3">Keep the streak</h3>
+                <p class="lp-copy">Write once a day. Miss a day and it breaks, so a line before bed counts.</p>
+                <ol class="ks-days" aria-label="Sample streak week">
+                    <li class="ks-day" data-done="true">M</li>
+                    <li class="ks-day" data-done="true">T</li>
+                    <li class="ks-day" data-done="true">W</li>
+                    <li class="ks-day">T</li>
+                </ol>
+            </article>
+
+            <article class="lp-card lp-span-2">
+                <h3 class="ks-title lp-h3">Photos, right where you wrote</h3>
+                <p class="ks-muted lp-copy">Drop a picture in at the cursor. It sits on the page like a taped-in print.</p>
+            </article>
+
+            <article class="lp-card lp-span-2">
+                <h3 class="ks-title lp-h3">Take it with you</h3>
+                <p class="ks-muted lp-copy">Export one entry or a whole notebook as a PDF or a Word file.</p>
+            </article>
+
+            <article class="lp-card lp-span-2 lp-sage">
+                <h3 class="ks-title lp-h3">Nothing lost by accident</h3>
+                <p class="lp-copy">Deleted entries wait in Recently deleted until you restore them.</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="lp-wrap lp-section" id="how">
+        <div class="ks-sheet lp-how">
+            <span class="lp-tape lp-tape-sage" style="width:6rem;top:-.8rem;left:3.5rem;transform:rotate(-3deg)"></span>
+            <div>
+                <p class="ks-eyebrow">three small steps</p>
+                <h2 class="ks-title lp-h2">From blank page to habit.</h2>
+            </div>
+            <ol class="lp-steps">
+                <li>
+                    <span class="ks-eyebrow">1</span>
+                    <div>
+                        <h3 class="ks-title lp-h3s">Pick a cover</h3>
+                        <p class="ks-muted">Name a notebook and choose a colour. Make as many as you like.</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="ks-eyebrow">2</span>
+                    <div>
+                        <h3 class="ks-title lp-h3s">Write today's page</h3>
+                        <p class="ks-muted">Open the canvas, add a photo if you want one, and save.</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="ks-eyebrow">3</span>
+                    <div>
+                        <h3 class="ks-title lp-h3s">Watch it add up</h3>
+                        <p class="ks-muted">Your dashboard shows every notebook and the days you showed up.</p>
+                    </div>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="lp-private" id="private">
+        <div class="lp-wrap lp-private-grid">
+            <div>
+                <p class="ks-eyebrow lp-mint">yours alone</p>
+                <h2 class="ks-title lp-h2">Private by default. No audience, no feed.</h2>
+            </div>
+            <p>Every page is locked to your account. Your photos live in private storage and are shown only through temporary links, and entries are cleaned before they are saved. Keepsake is for writing, not for sharing.</p>
+        </div>
+    </section>
+
+    <section class="lp-wrap lp-section lp-last">
+        <div class="ks-sheet lp-cta">
+            <span class="lp-tape lp-tape-butter" style="width:7rem;top:-.8rem;left:50%;margin-left:-3.5rem;transform:rotate(2deg)"></span>
+            <p class="ks-eyebrow">page one is waiting</p>
+            <h2 class="ks-title lp-h2 lp-cta-title">Start your first notebook tonight.</h2>
+            @if (AuthService.CurrentUser is not null)
+            {
+                <a class="ks-btn ks-btn-primary lp-big-btn" href="/">Open your notebooks</a>
+            }
+            else
+            {
+                <a class="ks-btn ks-btn-primary lp-big-btn" href="/sign-up">Create your journal</a>
+            }
+        </div>
+    </section>
+</main>
+
+<footer class="lp-wrap lp-footer">
+    <span class="ks-title lp-foot-brand">Keepsake</span>
+    <nav aria-label="Footer" class="lp-row">
+        <a href="/welcome#features" @onclick='() => ScrollToSectionAsync("features")' @onclick:preventDefault>Features</a>
+        @if (AuthService.CurrentUser is not null)
+        {
+            <a href="/">Notebooks</a>
+        }
+        else
+        {
+            <a href="/sign-in">Sign in</a>
+            <a href="/sign-up">Sign up</a>
+        }
+    </nav>
+    <span class="ks-muted">A private place to write.</span>
+</footer>
+
+@code {
+    private async Task ScrollToSectionAsync(string sectionId)
+    {
+        await JS.InvokeVoidAsync("keepsakeLanding.scrollToSection", sectionId);
+    }
+}

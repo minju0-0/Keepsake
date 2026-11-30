@@ -1,0 +1,130 @@
+@page "/sign-in"
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in - Keepsake</PageTitle>
+
+<div class="grid items-center gap-8 py-4 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:py-8">
+    @* Compact cover strip on mobile; stitched cloth-bound specimen on desktop *@
+    <div>
+        <div class="ks-cover !aspect-auto p-5 pl-8 lg:hidden" data-tone="ink" aria-hidden="true">
+            <div class="ks-label !mr-6 !py-3">
+                <h3>Keepsake</h3>
+                <p class="mt-0.5 text-xs text-[#4B5058]">A quiet place for the days worth keeping.</p>
+            </div>
+        </div>
+
+        <aside class="hidden lg:block" aria-label="About Keepsake">
+            <div class="ks-cover mx-auto max-w-sm" data-tone="ink">
+                <div class="ks-label">
+                    <p class="ks-eyebrow !text-base">private notebook</p>
+                    <h2 class="mt-1 font-semibold" style="font-family: var(--font-page); font-size: 1.75rem; line-height: 1.15;">Keepsake</h2>
+                </div>
+
+                <div class="mr-5 space-y-2.5">
+                    <p class="text-lg italic leading-snug text-[#FBFBF7]" style="font-family: var(--font-page);">
+                        A quiet place for the days worth keeping.
+                    </p>
+                    <small class="block leading-relaxed">
+                        Ruled pages, inline mounted photos, daily streak stamps, and PDF or Word exports under one private lock.
+                    </small>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <div class="ks-auth-card mx-auto w-full max-w-md">
+        <div class="mb-5">
+            <p class="ks-eyebrow">welcome back</p>
+            <h1 class="ks-title !text-3xl sm:!text-4xl">Open your notebook</h1>
+            <p class="ks-muted mt-1.5 text-sm">Sign in to reach your shelf and continue writing.</p>
+        </div>
+
+        <div class="mb-4">
+            <StatusBanner Message="@errorMessage" Kind="error" />
+        </div>
+
+        <EditForm Model="form" OnValidSubmit="HandleSubmitAsync" novalidate class="grid gap-4">
+            <DataAnnotationsValidator />
+
+            <div class="ks-field">
+                <label for="signin-username">Username</label>
+                <InputText id="signin-username"
+                           class="ks-input"
+                           autocomplete="username"
+                           aria-describedby="signin-username-err"
+                           disabled="@isSubmitting"
+                           placeholder="your_username"
+                           @bind-Value="form.Username" />
+                <div id="signin-username-err" aria-live="polite">
+                    <ValidationMessage For="() => form.Username" />
+                </div>
+            </div>
+
+            <div class="ks-field">
+                <label for="signin-password">Password</label>
+                <div class="relative">
+                    <InputText id="signin-password"
+                               type="@(showPassword ? "text" : "password")"
+                               class="ks-input pr-12"
+                               autocomplete="current-password"
+                               aria-describedby="signin-password-err"
+                               disabled="@isSubmitting"
+                               placeholder="Enter your password"
+                               @bind-Value="form.Password" />
+                    <button type="button"
+                            class="absolute right-0.5 top-1/2 inline-grid size-11 -translate-y-1/2 place-items-center rounded-xl text-ink-soft hover:text-ink"
+                            aria-label="@(showPassword ? "Hide password" : "Show password")"
+                            aria-pressed="@Labels.On(showPassword)"
+                            @onclick="() => showPassword = !showPassword">
+                        <Icon Name="@(showPassword ? "eye-off" : "eye")" Class="size-4" />
+                    </button>
+                </div>
+                <div id="signin-password-err" aria-live="polite">
+                    <ValidationMessage For="() => form.Password" />
+                </div>
+            </div>
+
+            <button type="submit" class="ks-btn ks-btn-primary mt-1" disabled="@isSubmitting">
+                @if (isSubmitting)
+                {
+                    <Icon Name="loader" Class="size-4 animate-spin" />
+                    <span>Opening notebooks...</span>
+                }
+                else
+                {
+                    <span>Sign in</span>
+                }
+            </button>
+        </EditForm>
+
+        <p class="ks-muted mt-5 border-t border-rule pt-4 text-sm">
+            New here? <a href="/sign-up" class="inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-[var(--accent)] underline underline-offset-4">Start a journal</a>
+        </p>
+    </div>
+</div>
+
+@code {
+    private readonly SignInForm form = new();
+    private bool isSubmitting;
+    private bool showPassword;
+    private string? errorMessage;
+
+    private async Task HandleSubmitAsync()
+    {
+        if (isSubmitting) return;
+        isSubmitting = true;
+        errorMessage = null;
+
+        var result = await AuthService.SignInAsync(form);
+        isSubmitting = false;
+
+        if (!result.Success)
+        {
+            errorMessage = result.ErrorMessage;
+            return;
+        }
+
+        Navigation.NavigateTo("/", replace: true);
+    }
+}

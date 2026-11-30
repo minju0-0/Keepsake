@@ -1,0 +1,244 @@
+@page "/"
+@inject IJournalService JournalService
+@inject IAuthService AuthService
+
+<PageTitle>Notebooks - Keepsake</PageTitle>
+
+<header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <p class="ks-eyebrow">@Dates.ToManila(DateTimeOffset.UtcNow).ToString("dddd, d MMMM")</p>
+        <h1 class="ks-title">Your notebooks</h1>
+    </div>
+    <button type="button" class="ks-btn ks-btn-primary" @onclick="OpenCreateModal">+ New notebook</button>
+</header>
+
+@if (!loading && pageData is not null && pageData.Items.Count > 0)
+{
+    var lead = pageData.Items[0];
+    <StreakCard CurrentStreak="lead.CurrentStreak"
+                LongestStreak="lead.LongestStreak"
+                WroteToday="lead.WroteToday"
+                WriteHref="@($"/journals/{lead.Id}/entries/new")"
+                WriteLabel="@($"Write in {lead.Title}")" />
+}
+
+@if (!string.IsNullOrWhiteSpace(statusMessage))
+{
+    <div class="my-4">
+        <StatusBanner Message="@statusMessage" Kind="success" AutoDismissSuccess="true" />
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="my-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex-1">
+            <StatusBanner Message="@errorMessage" Kind="error" Dismissible="false" />
+        </div>
+        <button type="button" class="ks-btn" @onclick="() => LoadPageAsync(currentPage, animate: false)">
+            <Icon Name="refresh" Class="size-4" />
+            <span>Try again</span>
+        </button>
+    </div>
+}
+
+@if (loading)
+{
+    <div class="ks-grid mt-8" aria-busy="true" aria-label="Loading notebooks">
+        @for (var i = 0; i < 3; i++)
+        {
+            <div class="aspect-[3/4] rounded-md border border-rule bg-card p-5">
+                <div class="skeleton-line h-16 w-4/5"></div>
+                <div class="skeleton-line mt-8 h-4 w-1/2"></div>
+            </div>
+        }
+    </div>
+}
+else if (pageData is null || pageData.Items.Count == 0)
+{
+    <EmptyState Title="Nothing here yet."
+                Description="Start a notebook for class logs, gratitude, or trips."
+                Variant="notebooks">
+        <ActionContent>
+            <button type="button" class="ks-btn ks-btn-primary" @onclick="OpenCreateModal">+ New notebook</button>
+        </ActionContent>
+    </EmptyState>
+}
+else
+{
+    <div class="ks-grid">
+        @for (var i = 0; i < pageData.Items.Count; i++)
+        {
+            var card = pageData.Items[i];
+            <JournalCardItem Card="card"
+                             Index="i"
+                             AnimateEntry="animateFirstLoad"
+                             OnRename="OpenRenameModal"
+                             OnDelete="OpenDeleteDialog" />
+        }
+    </div>
+
+    @if (pageData.HasPreviousPage || pageData.HasNextPage)
+    {
+        <nav class="mt-10 flex items-center justify-center gap-3" aria-label="Pagination">
+            <button type="button"
+                    class="ks-btn"
+                    disabled="@(!pageData.HasPreviousPage || loading)"
+                    @onclick="() => LoadPageAsync(currentPage - 1, animate: false)">
+                ← Prev
+            </button>
+            <span class="ks-muted text-sm tabular-nums">Page @pageData.Page</span>
+            <button type="button"
+                    class="ks-btn"
+                    disabled="@(!pageData.HasNextPage || loading)"
+                    @onclick="() => LoadPageAsync(currentPage + 1, animate: false)">
+                Next →
+            </button>
+        </nav>
+    }
+}
+
+<JournalFormModal Open="formModalOpen"
+                  IsEdit="@(editingJournalId is not null)"
+                  Form="journalForm"
+                  Busy="savingJournal"
+                  ErrorMessage="@modalError"
+                  OnSave="SaveJournalAsync"
+                  OnCancel="CloseFormModal" />
+
+<ConfirmDialog Open="@(deletingCard is not null)"
+               Title="Delete this notebook?"
+               Message="@($"Deleting \"{deletingCard?.Title}\" permanently removes this notebook, all of its pages, and any inline photos.")"
+               ConfirmLabel="Delete notebook"
+               BusyLabel="Deleting..."
+               IsDanger="true"
+               Busy="deletingJournal"
+               ErrorMessage="@deleteError"
+               OnConfirm="ConfirmDeleteAsync"
+               OnCancel="CloseDeleteDialog" />
+
+@code {
+    private const int PageSize = 6;
+
+    private PagedResult<JournalCard>? pageData;
+    private int currentPage = 1;
+    private bool loading = true;
+    private bool animateFirstLoad = true;
+    private string? errorMessage;
+    private string? statusMessage;
+
+    private bool formModalOpen;
+    private Guid? editingJournalId;
+    private JournalForm journalForm = new();
+    private bool savingJournal;
+    private string? modalError;
+
+    private JournalCard? deletingCard;
+    private bool deletingJournal;
+    private string? deleteError;
+
+    protected override Task OnInitializedAsync() => LoadPageAsync(1, animate: true);
+
+    private async Task LoadPageAsync(int page, bool animate)
+    {
+        loading = true;
+        animateFirstLoad = animate;
+        errorMessage = null;
+        currentPage = Math.Max(1, page);
+
+        var result = await JournalService.GetDashboardAsync(currentPage, PageSize);
+        loading = false;
+
+        if (!result.Success || result.Data is null)
+        {
+            errorMessage = result.ErrorMessage ?? "Could not load your notebooks.";
+            return;
+        }
+
+        pageData = result.Data;
+        if (pageData.Items.Count == 0 && currentPage > 1)
+        {
+            await LoadPageAsync(currentPage - 1, animate: false);
+        }
+    }
+
+    private void OpenCreateModal()
+    {
+        editingJournalId = null;
+        journalForm = new JournalForm();
+        modalError = null;
+        statusMessage = null;
+        formModalOpen = true;
+    }
+
+    private void OpenRenameModal(JournalCard card)
+    {
+        editingJournalId = card.Id;
+        journalForm = new JournalForm { Title = card.Title, Description = card.Description };
+        modalError = null;
+        statusMessage = null;
+        formModalOpen = true;
+    }
+
+    private void CloseFormModal()
+    {
+        if (savingJournal) return;
+        formModalOpen = false;
+    }
+
+    private async Task SaveJournalAsync()
+    {
+        if (savingJournal) return;
+        savingJournal = true;
+        modalError = null;
+
+        var result = editingJournalId is null
+            ? await JournalService.CreateAsync(journalForm)
+            : await JournalService.RenameAsync(editingJournalId.Value, journalForm);
+
+        savingJournal = false;
+
+        if (!result.Success)
+        {
+            modalError = result.ErrorMessage;
+            return;
+        }
+
+        formModalOpen = false;
+        statusMessage = result.InfoMessage;
+        await LoadPageAsync(editingJournalId is null ? 1 : currentPage, animate: false);
+    }
+
+    private void OpenDeleteDialog(JournalCard card)
+    {
+        deletingCard = card;
+        deleteError = null;
+        statusMessage = null;
+    }
+
+    private void CloseDeleteDialog()
+    {
+        if (deletingJournal) return;
+        deletingCard = null;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (deletingCard is null || deletingJournal) return;
+        deletingJournal = true;
+        deleteError = null;
+
+        var result = await JournalService.DeleteAsync(deletingCard.Id);
+        deletingJournal = false;
+
+        if (!result.Success)
+        {
+            deleteError = result.ErrorMessage;
+            return;
+        }
+
+        deletingCard = null;
+        statusMessage = result.InfoMessage;
+        await LoadPageAsync(currentPage, animate: false);
+    }
+}

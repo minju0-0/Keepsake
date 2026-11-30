@@ -1,0 +1,484 @@
+@page "/journals/{JournalId:guid}/entries/new"
+@page "/entries/{EntryId:guid}"
+@inject IEntryService EntryService
+@inject IJournalService JournalService
+@inject IPhotoService PhotoService
+@inject IStreakService StreakService
+@inject IExportService ExportService
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<PageTitle>@(string.IsNullOrWhiteSpace(form.Title) ? "Untitled page" : form.Title) - Keepsake</PageTitle>
+
+<section class="space-y-4">
+    @if (loading)
+    {
+        <div class="space-y-5 py-6" aria-busy="true">
+            <div class="skeleton-line h-9 w-2/3"></div>
+            <div class="skeleton-line h-4 w-1/4"></div>
+            <div class="mt-6 space-y-4">
+                <div class="skeleton-line h-4 w-full"></div>
+                <div class="skeleton-line h-4 w-5/6"></div>
+                <div class="skeleton-line h-4 w-4/5"></div>
+            </div>
+        </div>
+    }
+    else if (loadError is not null)
+    {
+        <div class="space-y-4">
+            <StatusBanner Message="@loadError" Kind="error" Dismissible="false" />
+            <a href="/" class="ks-btn">← All notebooks</a>
+        </div>
+    }
+    else
+    {
+        <EditForm Model="form" OnValidSubmit="SaveAsync" novalidate class="space-y-4">
+            <DataAnnotationsValidator />
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <a href="/journals/@resolvedJournalId" class="ks-muted inline-flex min-h-[44px] items-center text-sm underline underline-offset-4">
+                    ← Back to @(journalTitle ?? "notebook")
+                </a>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <span role="status" aria-live="polite">
+                        @if (hasUnsavedChanges)
+                        {
+                            <span class="ks-muted text-sm font-medium">Unsaved changes</span>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(saveStampText))
+                        {
+                            <span class="ks-saved">@saveStampText.ToLowerInvariant()</span>
+                        }
+                        else if (EntryId is not null)
+                        {
+                            <span class="ks-muted text-sm tabular-nums">@Labels.Count(wordCount, "word", "words")</span>
+                        }
+                    </span>
+
+                    @if (EntryId is not null)
+                    {
+                        <button type="button" class="ks-btn" disabled="@(isSaving || isUploadingPhoto || exporting || deleting)" @onclick="() => ExportFromMenuAsync(true)">
+                            PDF
+                        </button>
+                        <button type="button" class="ks-btn" disabled="@(isSaving || isUploadingPhoto || exporting || deleting)" @onclick="() => ExportFromMenuAsync(false)">
+                            Word
+                        </button>
+                        <button type="button"
+                                class="ks-btn ks-btn-danger !px-2.5"
+                                aria-label="Move page to Recently deleted"
+                                title="Move page to Recently deleted"
+                                disabled="@(isSaving || isUploadingPhoto || exporting || deleting)"
+                                @onclick="() => deleteOpen = true">
+                            <Icon Name="trash" Class="size-4" />
+                        </button>
+                    }
+
+                    <button type="submit"
+                            class="ks-btn ks-btn-primary"
+                            title="Ctrl/Cmd + S"
+                            disabled="@(isSaving || isUploadingPhoto)">
+                        @if (isSaving)
+                        {
+                            <Icon Name="loader" Class="size-4 animate-spin" />
+                            <span>Saving...</span>
+                        }
+                        else
+                        {
+                            <span>Save</span>
+                        }
+                    </button>
+                </div>
+            </div>
+
+            <StatusBanner Message="@saveError" Kind="error" />
+            <StatusBanner Message="@saveStatus" Kind="success" AutoDismissSuccess="true" />
+
+            <div class="pt-2">
+                <label for="entry-title" class="sr-only">Entry title</label>
+                <InputText id="entry-title"
+                           class="ks-title w-full bg-transparent outline-none placeholder:text-[var(--ink-soft)] focus-visible:underline"
+                           aria-describedby="entry-title-err"
+                           disabled="@isSaving"
+                           placeholder="Untitled entry"
+                           @bind-Value="form.Title"
+                           @bind-Value:after="MarkDirty" />
+                <div id="entry-title-err" aria-live="polite">
+                    <ValidationMessage For="() => form.Title" />
+                </div>
+                <p class="ks-eyebrow mt-1">
+                    @(createdAt is not null ? Dates.ShortDateTime(createdAt) : "Today (Asia/Manila)") · @Labels.Count(wordCount, "word", "words")
+                </p>
+            </div>
+
+            <RichTextEditor @key="editorInstanceKey"
+                            @ref="editorRef"
+                            InitialHtml="@initialHtml"
+                            Disabled="@isSaving"
+                            PhotoUploading="@isUploadingPhoto"
+                            HtmlChanged="OnEditorHtmlChanged"
+                            OnSaveShortcut="HandleSaveShortcutAsync"
+                            OnPhotoSelected="HandleInsertPhotoAsync"
+                            OnPhotoRemoved="HandleRemoveInlinePhotoAsync" />
+        </EditForm>
+    }
+</section>
+
+<ConfirmDialog Open="deleteOpen"
+               Title="Move page to Recently deleted?"
+               Message="@($"\"{form.Title}\" will move to Recently deleted. You can restore it anytime.")"
+               ConfirmLabel="Move to Trash"
+               BusyLabel="Moving..."
+               IsDanger="true"
+               Busy="deleting"
+               ErrorMessage="@deleteError"
+               OnConfirm="ConfirmSoftDeleteAsync"
+               OnCancel="() => { if (!deleting) deleteOpen = false; }" />
+
+@code {
+    [Parameter] public Guid JournalId { get; set; }
+    [Parameter] public Guid? EntryId { get; set; }
+
+    private RichTextEditor? editorRef;
+    private EntryForm form = new();
+    private string initialHtml = string.Empty;
+    private string editorInstanceKey = string.Empty;
+    private List<EntryPhoto> loadedPhotos = [];
+
+    private Guid resolvedJournalId;
+    private string? journalTitle;
+    private DateTimeOffset? createdAt;
+    private int wordCount;
+
+    private bool loading = true;
+    private string? loadError;
+
+    private bool isSaving;
+    private bool isUploadingPhoto;
+    private bool hasUnsavedChanges;
+    private string? saveError;
+    private string? saveStatus;
+    private string? saveStampText;
+    private Guid? promotedDraftEntryId;
+
+    private bool exportMenuOpen;
+    private ElementReference exportTriggerRef;
+    private ElementReference exportMenuRef;
+
+    private bool deleteOpen;
+    private bool deleting;
+    private string? deleteError;
+    private bool exporting;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (promotedDraftEntryId is not null && promotedDraftEntryId == EntryId)
+        {
+            promotedDraftEntryId = null;
+            return;
+        }
+
+        loading = true;
+        loadError = null;
+        saveError = null;
+        saveStatus = null;
+        saveStampText = null;
+        hasUnsavedChanges = false;
+        exportMenuOpen = false;
+        loadedPhotos = [];
+
+        if (EntryId is not null)
+        {
+            var entryResult = await EntryService.GetByIdAsync(EntryId.Value);
+            if (!entryResult.Success || entryResult.Data is null)
+            {
+                loading = false;
+                loadError = entryResult.ErrorMessage ?? "Entry not found.";
+                return;
+            }
+
+            var entry = entryResult.Data;
+            resolvedJournalId = entry.JournalId;
+
+            var photosResult = await PhotoService.GetForEntryAsync(entry.Id);
+            loadedPhotos = photosResult.Success && photosResult.Data is not null ? photosResult.Data : [];
+
+            var hydratedHtml = HtmlContentHelper.HydratePhotoUrls(entry.ContentHtml, loadedPhotos);
+            form = new EntryForm { Title = entry.Title, ContentHtml = hydratedHtml };
+            initialHtml = hydratedHtml;
+            editorInstanceKey = $"entry:{entry.Id}";
+            createdAt = entry.CreatedAt;
+            wordCount = entry.WordCount;
+        }
+        else
+        {
+            resolvedJournalId = JournalId;
+            form = new EntryForm();
+            initialHtml = string.Empty;
+            editorInstanceKey = $"new:{JournalId}";
+            createdAt = null;
+            wordCount = 0;
+        }
+
+        var journalResult = await JournalService.GetByIdAsync(resolvedJournalId);
+        journalTitle = journalResult.Success ? journalResult.Data?.Title : null;
+        loading = false;
+    }
+
+    private void MarkDirty()
+    {
+        hasUnsavedChanges = true;
+        saveStatus = null;
+        saveStampText = null;
+    }
+
+    private void OnEditorHtmlChanged(string html)
+    {
+        form.ContentHtml = html;
+        wordCount = HtmlContentHelper.CountWords(html);
+        hasUnsavedChanges = true;
+        saveStatus = null;
+        saveStampText = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (exportMenuOpen)
+        {
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", exportMenuRef);
+        }
+    }
+
+    private void ToggleExportMenu() => exportMenuOpen = !exportMenuOpen;
+
+    private async Task HandleExportTriggerKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && exportMenuOpen) exportMenuOpen = false;
+        else if (e.Key == "ArrowDown")
+        {
+            exportMenuOpen = true;
+            await Task.Yield();
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", exportMenuRef);
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.focusFirstItem", exportMenuRef);
+        }
+    }
+
+    private async Task HandleExportMenuKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            exportMenuOpen = false;
+            await exportTriggerRef.FocusAsync();
+        }
+    }
+
+    private async Task ExportFromMenuAsync(bool pdf)
+    {
+        exportMenuOpen = false;
+        await ExportAsync(pdf);
+    }
+
+    private async Task HandleSaveShortcutAsync()
+    {
+        if (string.IsNullOrWhiteSpace(form.Title))
+        {
+            saveError = "Give this entry a title before saving.";
+            return;
+        }
+        await SaveAsync();
+    }
+
+    private async Task HandleInsertPhotoAsync(IBrowserFile file)
+    {
+        if (isUploadingPhoto || isSaving) return;
+
+        isUploadingPhoto = true;
+        saveError = null;
+        saveStatus = null;
+        saveStampText = null;
+
+        if (editorRef is not null)
+        {
+            form.ContentHtml = await editorRef.ReadCurrentHtmlAsync();
+        }
+
+        var draftCreatedNow = false;
+        if (EntryId is null)
+        {
+            if (string.IsNullOrWhiteSpace(form.Title))
+            {
+                form.Title = $"Untitled page ({Dates.ShortDate(DateTimeOffset.UtcNow)})";
+            }
+
+            var draftResult = await EntryService.SaveAsync(resolvedJournalId, null, form);
+            if (!draftResult.Success || draftResult.Data is null)
+            {
+                isUploadingPhoto = false;
+                saveError = draftResult.ErrorMessage ?? "Could not save initial draft before uploading photo.";
+                return;
+            }
+
+            EntryId = draftResult.Data.Id;
+            createdAt = draftResult.Data.CreatedAt;
+            draftCreatedNow = true;
+        }
+
+        var uploadResult = await PhotoService.UploadAsync(EntryId.Value, file, string.Empty);
+        if (!uploadResult.Success || uploadResult.Data is null)
+        {
+            isUploadingPhoto = false;
+            saveError = uploadResult.ErrorMessage;
+            if (draftCreatedNow)
+            {
+                promotedDraftEntryId = EntryId;
+                Navigation.NavigateTo($"/entries/{EntryId.Value}", replace: true);
+            }
+            return;
+        }
+
+        loadedPhotos.Add(uploadResult.Data);
+        if (editorRef is not null)
+        {
+            await editorRef.InsertInlinePhotoAsync(uploadResult.Data);
+            form.ContentHtml = await editorRef.ReadCurrentHtmlAsync();
+        }
+
+        var saveAfterPhoto = await EntryService.SaveAsync(resolvedJournalId, EntryId, form);
+        isUploadingPhoto = false;
+
+        if (!saveAfterPhoto.Success || saveAfterPhoto.Data is null)
+        {
+            saveError = saveAfterPhoto.ErrorMessage ?? "Photo uploaded, but saving entry content failed.";
+            return;
+        }
+
+        wordCount = saveAfterPhoto.Data.WordCount;
+        createdAt = saveAfterPhoto.Data.CreatedAt;
+        hasUnsavedChanges = false;
+        saveStampText = "Saved just now";
+        saveStatus = "Photo inserted and saved.";
+
+        if (draftCreatedNow)
+        {
+            promotedDraftEntryId = saveAfterPhoto.Data.Id;
+            Navigation.NavigateTo($"/entries/{saveAfterPhoto.Data.Id}", replace: true);
+        }
+    }
+
+    private async Task HandleRemoveInlinePhotoAsync(Guid photoId)
+    {
+        var match = loadedPhotos.FirstOrDefault(p => p.Id == photoId);
+        if (match is null) return;
+
+        var removeRes = await PhotoService.DeleteAsync(match);
+        if (!removeRes.Success)
+        {
+            saveError = removeRes.ErrorMessage;
+            return;
+        }
+
+        loadedPhotos.RemoveAll(p => p.Id == photoId);
+        if (EntryId is not null && editorRef is not null)
+        {
+            form.ContentHtml = await editorRef.ReadCurrentHtmlAsync();
+            if (!string.IsNullOrWhiteSpace(form.Title))
+            {
+                await EntryService.SaveAsync(resolvedJournalId, EntryId, form);
+                hasUnsavedChanges = false;
+                saveStampText = "Saved just now";
+            }
+        }
+        saveStatus = "Photo removed from entry.";
+    }
+
+    private async Task SaveAsync()
+    {
+        if (isSaving || isUploadingPhoto) return;
+        isSaving = true;
+        saveError = null;
+        saveStatus = null;
+
+        if (editorRef is not null)
+        {
+            form.ContentHtml = await editorRef.ReadCurrentHtmlAsync();
+        }
+
+        var result = await EntryService.SaveAsync(resolvedJournalId, EntryId, form);
+        isSaving = false;
+
+        if (!result.Success || result.Data is null)
+        {
+            saveError = result.ErrorMessage;
+            return;
+        }
+
+        var wasNew = EntryId is null;
+        var saved = result.Data;
+        wordCount = saved.WordCount;
+        createdAt = saved.CreatedAt;
+        hasUnsavedChanges = false;
+        saveStampText = "Saved just now";
+
+        if (wasNew)
+        {
+            var streakResult = await StreakService.GetSummaryAsync();
+            if (streakResult.Success && streakResult.Data is { WroteToday: true } s)
+            {
+                saveStatus = $"Entry saved. {Labels.Count(s.CurrentStreak, "day", "days")} streak active.";
+            }
+            Navigation.NavigateTo($"/entries/{saved.Id}", replace: true);
+        }
+    }
+
+    private async Task ConfirmSoftDeleteAsync()
+    {
+        if (EntryId is null || deleting) return;
+        deleting = true;
+        deleteError = null;
+
+        var result = await EntryService.SoftDeleteAsync(EntryId.Value);
+        deleting = false;
+
+        if (!result.Success)
+        {
+            deleteError = result.ErrorMessage;
+            return;
+        }
+
+        Navigation.NavigateTo($"/journals/{resolvedJournalId}", replace: true);
+    }
+
+    private async Task ExportAsync(bool pdf)
+    {
+        if (EntryId is null || exporting) return;
+        exporting = true;
+        saveError = null;
+        saveStatus = null;
+
+        try
+        {
+            var result = pdf
+                ? await ExportService.ExportEntryPdfAsync(EntryId.Value)
+                : await ExportService.ExportEntryDocxAsync(EntryId.Value);
+
+            if (!result.Success || result.Data is null)
+            {
+                saveError = result.ErrorMessage ?? "Could not export page.";
+                return;
+            }
+
+            using var stream = new MemoryStream(result.Data.Bytes);
+            using var streamRef = new DotNetStreamReference(stream);
+            await JS.InvokeVoidAsync("keepsakeFiles.downloadStream", result.Data.FileName, result.Data.ContentType, streamRef);
+            saveStatus = $"Exported {result.Data.FileName}.";
+        }
+        catch (Exception ex)
+        {
+            saveError = $"Export failed: {ex.Message}";
+        }
+        finally
+        {
+            exporting = false;
+        }
+    }
+}

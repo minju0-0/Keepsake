@@ -1,0 +1,156 @@
+@page "/sign-up"
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+
+<PageTitle>Create account - Keepsake</PageTitle>
+
+<div class="grid items-center gap-8 py-4 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:py-8">
+    @* Compact cover strip on mobile; stitched moss-cloth volume on desktop *@
+    <div>
+        <div class="ks-cover !aspect-auto p-5 pl-8 lg:hidden" data-tone="moss" aria-hidden="true">
+            <div class="ks-label !mr-6 !py-3">
+                <h3>Keepsake</h3>
+                <p class="mt-0.5 text-xs text-[#4B5058]">Bind your first private notebook.</p>
+            </div>
+        </div>
+
+        <aside class="hidden lg:block" aria-label="Keepsake workspace overview">
+            <div class="ks-cover mx-auto max-w-sm" data-tone="moss">
+                <div class="ks-label">
+                    <p class="ks-eyebrow !text-base">volume one</p>
+                    <h2 class="mt-1 font-semibold" style="font-family: var(--font-page); font-size: 1.75rem; line-height: 1.15;">Keepsake</h2>
+                </div>
+
+                <div class="mr-5 space-y-2.5">
+                    <p class="text-lg italic leading-snug text-[#FBFBF7]" style="font-family: var(--font-page);">
+                        Everything you write stays private to you.
+                    </p>
+                    <small class="block leading-relaxed">
+                        Organize class logs, travel notes, and daily gratitude into separate notebooks ready for PDF or Word printing.
+                    </small>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <div class="ks-auth-card mx-auto w-full max-w-md">
+        <div class="mb-5">
+            <p class="ks-eyebrow">page one</p>
+            <h1 class="ks-title !text-3xl sm:!text-4xl">Start a journal</h1>
+            <p class="ks-muted mt-1.5 text-sm">Pick a username and password to bind your first notebook.</p>
+        </div>
+
+        <div class="mb-4 space-y-2">
+            <StatusBanner Message="@errorMessage" Kind="error" />
+            <StatusBanner Message="@infoMessage" Kind="success" />
+        </div>
+
+        <EditForm Model="form" OnValidSubmit="HandleSubmitAsync" novalidate class="grid gap-4">
+            <DataAnnotationsValidator />
+
+            <div class="ks-field">
+                <label for="signup-username">Username</label>
+                <InputText id="signup-username"
+                           class="ks-input"
+                           autocomplete="username"
+                           aria-describedby="signup-username-hint signup-username-err"
+                           disabled="@isSubmitting"
+                           placeholder="your_username"
+                           @bind-Value="form.Username" />
+                <p id="signup-username-hint" class="ks-muted text-xs">3 to 32 characters: letters, numbers, underscores, or hyphens.</p>
+                <div id="signup-username-err" aria-live="polite">
+                    <ValidationMessage For="() => form.Username" />
+                </div>
+            </div>
+
+            <div class="ks-field">
+                <label for="signup-password">Password</label>
+                <div class="relative">
+                    <InputText id="signup-password"
+                               type="@(showPassword ? "text" : "password")"
+                               class="ks-input pr-12"
+                               autocomplete="new-password"
+                               aria-describedby="signup-password-hint signup-password-err"
+                               disabled="@isSubmitting"
+                               placeholder="At least 8 characters"
+                               @bind-Value="form.Password" />
+                    <button type="button"
+                            class="absolute right-0.5 top-1/2 inline-grid size-11 -translate-y-1/2 place-items-center rounded-xl text-ink-soft hover:text-ink"
+                            aria-label="@(showPassword ? "Hide password" : "Show password")"
+                            aria-pressed="@Labels.On(showPassword)"
+                            @onclick="() => showPassword = !showPassword">
+                        <Icon Name="@(showPassword ? "eye-off" : "eye")" Class="size-4" />
+                    </button>
+                </div>
+                <p id="signup-password-hint" class="ks-muted text-sm">At least 8 characters. Everything you write stays private to you.</p>
+                <div id="signup-password-err" aria-live="polite">
+                    <ValidationMessage For="() => form.Password" />
+                </div>
+            </div>
+
+            <div class="ks-field">
+                <label for="signup-confirm">Confirm password</label>
+                <InputText id="signup-confirm"
+                           type="@(showPassword ? "text" : "password")"
+                           class="ks-input"
+                           autocomplete="new-password"
+                           aria-describedby="signup-confirm-err"
+                           disabled="@isSubmitting"
+                           placeholder="Re-enter your password"
+                           @bind-Value="form.ConfirmPassword" />
+                <div id="signup-confirm-err" aria-live="polite">
+                    <ValidationMessage For="() => form.ConfirmPassword" />
+                </div>
+            </div>
+
+            <button type="submit" class="ks-btn ks-btn-primary mt-1" disabled="@isSubmitting">
+                @if (isSubmitting)
+                {
+                    <Icon Name="loader" Class="size-4 animate-spin" />
+                    <span>Binding account...</span>
+                }
+                else
+                {
+                    <span>Create account</span>
+                }
+            </button>
+        </EditForm>
+
+        <p class="ks-muted mt-5 border-t border-rule pt-4 text-sm">
+            Already writing? <a href="/sign-in" class="inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-[var(--accent)] underline underline-offset-4">Sign in</a>
+        </p>
+    </div>
+</div>
+
+@code {
+    private readonly SignUpForm form = new();
+    private bool isSubmitting;
+    private bool showPassword;
+    private string? errorMessage;
+    private string? infoMessage;
+
+    private async Task HandleSubmitAsync()
+    {
+        if (isSubmitting) return;
+        isSubmitting = true;
+        errorMessage = null;
+        infoMessage = null;
+
+        var result = await AuthService.SignUpAsync(form);
+        isSubmitting = false;
+
+        if (!result.Success)
+        {
+            errorMessage = result.ErrorMessage;
+            return;
+        }
+
+        if (AuthService.CurrentUser is not null)
+        {
+            Navigation.NavigateTo("/", replace: true);
+            return;
+        }
+
+        infoMessage = result.InfoMessage;
+    }
+}

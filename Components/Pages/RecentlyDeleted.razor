@@ -1,0 +1,207 @@
+@page "/trash"
+@inject IEntryService EntryService
+
+<PageTitle>Recently deleted - Keepsake</PageTitle>
+
+<section class="space-y-6">
+    <header>
+        <p class="ks-eyebrow">nothing is lost yet</p>
+        <h1 class="ks-title">Recently deleted</h1>
+        <p class="ks-muted mt-2 max-w-prose text-sm">
+            Restore an entry and it returns to its notebook as it was.
+        </p>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(statusMessage))
+    {
+        <StatusBanner Message="@statusMessage" Kind="success" AutoDismissSuccess="true" />
+    }
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex-1">
+                <StatusBanner Message="@errorMessage" Kind="error" Dismissible="false" />
+            </div>
+            <button type="button" class="ks-btn" @onclick="() => LoadPageAsync(currentPage)">
+                <Icon Name="refresh" Class="size-4" />
+                <span>Try again</span>
+            </button>
+        </div>
+    }
+
+    @if (loading)
+    {
+        <div class="space-y-4 py-4" aria-busy="true" aria-label="Loading deleted pages">
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="ks-entry">
+                    <div class="skeleton-line h-5 w-14"></div>
+                    <div class="space-y-2">
+                        <div class="skeleton-line h-5 w-1/3"></div>
+                        <div class="skeleton-line h-4 w-1/2"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else if (pageData is null || pageData.Items.Count == 0)
+    {
+        <EmptyState Title="The wastebasket is empty."
+                    Description="Deleted pages show up here so you can bring them back."
+                    Variant="trash">
+            <ActionContent>
+                <a href="/" class="ks-btn">← All notebooks</a>
+            </ActionContent>
+        </EmptyState>
+    }
+    else
+    {
+        <ul class="mt-8" role="list">
+            @foreach (var entry in pageData.Items)
+            {
+                var busy = workingEntryId == entry.Id;
+                var excerpt = HtmlContentHelper.Excerpt(entry.ContentHtml, 120);
+                <li class="ks-entry">
+                    <span class="ks-entry-date">@Dates.ShortDate(entry.DeletedAt)</span>
+                    <div class="min-w-0">
+                        <span class="block truncate text-lg font-semibold" style="font-family:var(--font-page)">@entry.Title</span>
+                        <span class="ks-muted block truncate text-sm">
+                            Deleted @Dates.ShortDateTime(entry.DeletedAt)@(!string.IsNullOrWhiteSpace(excerpt) ? $" · {excerpt}" : "")
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button"
+                                class="ks-btn"
+                                disabled="@busy"
+                                @onclick="() => RestoreAsync(entry)">
+                            @(busy ? "Restoring..." : "Restore")
+                        </button>
+                        <button type="button"
+                                class="ks-btn ks-btn-danger"
+                                disabled="@busy"
+                                @onclick="() => PromptPermanentDelete(entry)">
+                            Delete forever
+                        </button>
+                    </div>
+                </li>
+            }
+        </ul>
+
+        @if (pageData.HasPreviousPage || pageData.HasNextPage)
+        {
+            <nav class="mt-10 flex items-center justify-center gap-3" aria-label="Trash pagination">
+                <button type="button"
+                        class="ks-btn"
+                        disabled="@(!pageData.HasPreviousPage || loading)"
+                        @onclick="() => LoadPageAsync(currentPage - 1)">
+                    ← Prev
+                </button>
+                <span class="ks-muted text-sm tabular-nums">Page @pageData.Page</span>
+                <button type="button"
+                        class="ks-btn"
+                        disabled="@(!pageData.HasNextPage || loading)"
+                        @onclick="() => LoadPageAsync(currentPage + 1)">
+                    Next →
+                </button>
+            </nav>
+        }
+    }
+</section>
+
+<ConfirmDialog Open="@(deletingEntry is not null)"
+               Title="Delete page permanently?"
+               Message="@($"\"{deletingEntry?.Title}\" and any attached photos will be removed forever. This cannot be undone.")"
+               ConfirmLabel="Delete forever"
+               BusyLabel="Deleting..."
+               IsDanger="true"
+               Busy="deletingForever"
+               ErrorMessage="@deleteError"
+               OnConfirm="ConfirmPermanentDeleteAsync"
+               OnCancel="() => { if (!deletingForever) deletingEntry = null; }" />
+
+@code {
+    private const int PageSize = 10;
+
+    private PagedResult<Entry>? pageData;
+    private int currentPage = 1;
+    private bool loading = true;
+    private string? errorMessage;
+    private string? statusMessage;
+    private Guid? workingEntryId;
+
+    private Entry? deletingEntry;
+    private bool deletingForever;
+    private string? deleteError;
+
+    protected override Task OnInitializedAsync() => LoadPageAsync(1);
+
+    private async Task LoadPageAsync(int page)
+    {
+        loading = true;
+        errorMessage = null;
+        currentPage = Math.Max(1, page);
+
+        var result = await EntryService.GetDeletedAsync(currentPage, PageSize);
+        loading = false;
+
+        if (!result.Success || result.Data is null)
+        {
+            errorMessage = result.ErrorMessage;
+            return;
+        }
+
+        pageData = result.Data;
+        if (pageData.Items.Count == 0 && currentPage > 1)
+        {
+            await LoadPageAsync(currentPage - 1);
+        }
+    }
+
+    private async Task RestoreAsync(Entry entry)
+    {
+        if (workingEntryId is not null) return;
+        workingEntryId = entry.Id;
+        errorMessage = null;
+        statusMessage = null;
+
+        var result = await EntryService.RestoreAsync(entry.Id);
+        workingEntryId = null;
+
+        if (!result.Success)
+        {
+            errorMessage = result.ErrorMessage;
+            return;
+        }
+
+        statusMessage = $"Restored \"{entry.Title}\" to its notebook and refreshed your streak.";
+        await LoadPageAsync(currentPage);
+    }
+
+    private void PromptPermanentDelete(Entry entry)
+    {
+        deletingEntry = entry;
+        deleteError = null;
+        statusMessage = null;
+    }
+
+    private async Task ConfirmPermanentDeleteAsync()
+    {
+        if (deletingEntry is null || deletingForever) return;
+        deletingForever = true;
+        deleteError = null;
+
+        var result = await EntryService.PermanentDeleteAsync(deletingEntry.Id);
+        deletingForever = false;
+
+        if (!result.Success)
+        {
+            deleteError = result.ErrorMessage;
+            return;
+        }
+
+        deletingEntry = null;
+        statusMessage = result.InfoMessage;
+        await LoadPageAsync(currentPage);
+    }
+}
