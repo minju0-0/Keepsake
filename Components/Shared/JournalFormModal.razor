@@ -1,0 +1,63 @@
+<ModalShell Open="Open"
+            Busy="Busy"
+            TitleId="journal-modal-title"
+            Title="@(IsEdit ? "Rename notebook" : "New notebook")"
+            OnClose="OnCancel">
+    <EditForm Model="Form" OnValidSubmit="HandleSubmitAsync" novalidate>
+        <DataAnnotationsValidator />
+
+        <div class="space-y-4">
+            <StatusBanner Message="@ErrorMessage" Kind="error" />
+
+            <div class="ks-field">
+                <label for="journal-title">Name</label>
+                <InputText id="journal-title"
+                           class="ks-input"
+                           disabled="@Busy"
+                           placeholder="e.g. CS 301 class log"
+                           @bind-Value="Form.Title" />
+                <ValidationMessage For="() => Form.Title" />
+            </div>
+
+            <div class="ks-field">
+                <label for="journal-desc">Short note (optional)</label>
+                <InputTextArea id="journal-desc"
+                               rows="3"
+                               class="ks-input resize-y"
+                               disabled="@Busy"
+                               placeholder="What belongs in this notebook?"
+                               @bind-Value="Form.Description" />
+                <ValidationMessage For="() => Form.Description" />
+            </div>
+        </div>
+
+        <div class="mt-7 flex flex-wrap justify-end gap-2">
+            <button type="button" class="ks-btn" disabled="@Busy" @onclick="OnCancel">
+                Cancel
+            </button>
+            <button type="submit" class="ks-btn ks-btn-primary" disabled="@Busy">
+                @if (Busy)
+                {
+                    <Icon Name="loader" Class="size-4 animate-spin" />
+                    <span>@(IsEdit ? "Saving..." : "Creating...")</span>
+                }
+                else
+                {
+                    <span>@(IsEdit ? "Save changes" : "Create notebook")</span>
+                }
+            </button>
+        </div>
+    </EditForm>
+</ModalShell>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public bool IsEdit { get; set; }
+    [Parameter, EditorRequired] public JournalForm Form { get; set; } = new();
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private Task HandleSubmitAsync() => Busy ? Task.CompletedTask : OnSave.InvokeAsync();
+}

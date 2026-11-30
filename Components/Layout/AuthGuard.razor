@@ -1,0 +1,74 @@
+@implements IDisposable
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+
+@if (!ready)
+{
+    <div class="flex min-h-[100dvh] items-center justify-center bg-desk px-5">
+        <div class="paper-card flex items-center gap-3 px-6 py-4 text-sm text-ink-soft" role="status" aria-live="polite">
+            <Icon Name="loader" Class="size-4 animate-spin text-accent" />
+            <span>Opening your notebooks...</span>
+        </div>
+    </div>
+}
+else if (IsRedirectPending())
+{
+    <div class="flex min-h-[100dvh] items-center justify-center bg-desk px-5">
+        <div class="paper-card flex items-center gap-3 px-6 py-4 text-sm text-ink-soft" role="status">
+            <Icon Name="book" Class="size-4 text-accent" />
+            <span>Turning the page...</span>
+        </div>
+    </div>
+}
+else
+{
+    @ChildContent
+}
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthService.Changed += OnAuthChanged;
+        await AuthService.EnsureInitializedAsync();
+        ready = true;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!ready) return;
+
+        var target = GetRedirectTarget();
+        if (target is not null)
+        {
+            Navigation.NavigateTo(target, replace: true);
+        }
+    }
+
+    private bool IsRedirectPending() => GetRedirectTarget() is not null;
+
+    private string? GetRedirectTarget()
+    {
+        var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split(['?', '#'])[0].Trim('/');
+        var isPublicPage = path.Equals("/welcome", StringComparison.OrdinalIgnoreCase);
+        var isAuthPage = path.Equals("/sign-in", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/sign-up", StringComparison.OrdinalIgnoreCase);
+
+        var isSignedIn = AuthService.CurrentUser is not null;
+
+        if (!isSignedIn && !isAuthPage && !isPublicPage)
+        {
+            return path.Equals("/", StringComparison.OrdinalIgnoreCase) ? "/welcome" : "/sign-in";
+        }
+
+        if (isSignedIn && isAuthPage) return "/";
+        return null;
+    }
+
+    private void OnAuthChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => AuthService.Changed -= OnAuthChanged;
+}

@@ -1,0 +1,46 @@
+<ModalShell Open="Open"
+            Busy="Busy"
+            TitleId="confirm-dialog-title"
+            Title="@Title"
+            OnClose="OnCancel">
+    <ChildContent>
+        <p class="ks-muted text-sm leading-relaxed">@Message</p>
+
+        @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            <div class="mt-4">
+                <StatusBanner Message="@ErrorMessage" Kind="error" />
+            </div>
+        }
+    </ChildContent>
+
+    <FooterContent>
+        <button type="button" class="ks-btn" disabled="@Busy" @onclick="OnCancel">
+            Cancel
+        </button>
+        <button type="button" class="@(IsDanger ? "ks-btn ks-btn-danger" : "ks-btn ks-btn-primary")" disabled="@Busy" @onclick="OnConfirm">
+            @if (Busy)
+            {
+                <Icon Name="loader" Class="size-4 animate-spin" />
+            }
+            else if (IsDanger)
+            {
+                <Icon Name="trash" Class="size-4" />
+            }
+            <span>@(Busy ? BusyLabel : ConfirmLabel)</span>
+        </button>
+    </FooterContent>
+</ModalShell>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string Title { get; set; } = "Confirm action";
+    [Parameter] public string Message { get; set; } = string.Empty;
+    [Parameter] public string ConfirmLabel { get; set; } = "Confirm";
+    [Parameter] public string BusyLabel { get; set; } = "Working...";
+    [Parameter] public bool IsDanger { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

@@ -1,0 +1,54 @@
+@inject IJSRuntime JS
+
+<button type="button"
+        class="ks-btn"
+        @onclick="CycleThemeAsync"
+        aria-label="@AriaLabel"
+        aria-pressed="@Labels.On(mode == "dark")"
+        title="@AriaLabel">
+    <Icon Name="@IconName" Class="size-4" />
+    <span class="hidden sm:inline">@LabelText</span>
+</button>
+
+@code {
+    private string mode = "system";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var current = await JS.InvokeAsync<string>("keepsakeThemeCycle.getMode");
+            if (!string.Equals(current, mode, StringComparison.Ordinal))
+            {
+                mode = current;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task CycleThemeAsync()
+    {
+        mode = await JS.InvokeAsync<string>("keepsakeThemeCycle.cycle");
+    }
+
+    private string IconName => mode switch
+    {
+        "light" => "sun",
+        "dark" => "moon",
+        _ => "monitor"
+    };
+
+    private string LabelText => mode switch
+    {
+        "light" => "Light",
+        "dark" => "Dark",
+        _ => "Theme"
+    };
+
+    private string AriaLabel => mode switch
+    {
+        "light" => "Theme: Light. Click for Dark.",
+        "dark" => "Theme: Dark. Click to follow system.",
+        _ => "Theme: System default. Click for Light."
+    };
+}

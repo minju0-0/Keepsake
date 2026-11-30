@@ -1,0 +1,78 @@
+@using System.Globalization
+
+<section class="my-8" aria-label="@AccessibleSummary">
+    <div class="ks-streak">
+        <div>
+            <div class="ks-streak-num flex items-center gap-1.5 tabular-nums">
+                <Icon Name="flame" Class="size-7 shrink-0 text-[var(--stamp)]" />
+                <span>@CurrentStreak</span>
+            </div>
+            <div class="ks-muted text-sm">day streak · best @LongestStreak</div>
+        </div>
+
+        <ol class="ks-days" aria-label="This week">
+            @foreach (var day in BuildWeekDays())
+            {
+                <li class="ks-day"
+                    data-done="@day.IsDone.ToString().ToLowerInvariant()"
+                    aria-label="@day.Label @(day.IsDone ? "written" : "not written")"
+                    title="@day.Label @(day.IsDone ? "written" : "not written")">
+                    @day.ShortDay[0]
+                </li>
+            }
+        </ol>
+
+        <p class="ks-muted max-w-[26ch] text-sm">
+            @(WroteToday
+                ? "Today's entry is logged. Keep your writing streak going."
+                : "Miss a day and the streak breaks, so write a line tonight.")
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(WriteHref))
+        {
+            <a href="@WriteHref" class="ks-btn ks-btn-primary ml-auto">
+                <Icon Name="edit" Class="size-4" />
+                <span>@(WriteLabel ?? "Write today")</span>
+            </a>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter] public int CurrentStreak { get; set; }
+    [Parameter] public int LongestStreak { get; set; }
+    [Parameter] public bool WroteToday { get; set; }
+    [Parameter] public string? WriteHref { get; set; }
+    [Parameter] public string? WriteLabel { get; set; }
+
+    private sealed record WeekStamp(string ShortDay, string Label, bool IsToday, bool IsDone);
+
+    private string AccessibleSummary
+    {
+        get
+        {
+            var doneDays = BuildWeekDays().Where(d => d.IsDone).Select(d => d.ShortDay).ToList();
+            var list = doneDays.Count > 0 ? $"Written on {string.Join(", ", doneDays)}." : "No active streak days in the last week.";
+            return $"{CurrentStreak} day streak. {list} Longest streak {LongestStreak} days.";
+        }
+    }
+
+    private IEnumerable<WeekStamp> BuildWeekDays()
+    {
+        var manilaToday = Dates.ToManila(DateTimeOffset.UtcNow).Date;
+        for (var offset = 6; offset >= 0; offset--)
+        {
+            var date = manilaToday.AddDays(-offset);
+            var isToday = offset == 0;
+            var isDone = isToday
+                ? WroteToday
+                : (WroteToday ? offset < CurrentStreak : CurrentStreak > 0 && offset <= CurrentStreak);
+
+            yield return new WeekStamp(
+                date.ToString("ddd", CultureInfo.InvariantCulture),
+                date.ToString("MMM d", CultureInfo.InvariantCulture),
+                isToday,
+                isDone);
+        }
+    }
+}

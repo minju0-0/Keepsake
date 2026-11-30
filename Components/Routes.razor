@@ -1,0 +1,23 @@
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <AuthGuard>
+            <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </AuthGuard>
+    </Found>
+    <NotFound>
+        <AuthGuard>
+            <LayoutView Layout="typeof(Layout.MainLayout)">
+                <section class="mx-auto max-w-xl py-8">
+                    <EmptyState Title="Page not found"
+                                Description="That page is missing or has been moved from this notebook."
+                                Variant="notebooks">
+                        <ActionContent>
+                            <a href="/" class="ks-btn ks-btn-primary">Back to notebooks</a>
+                        </ActionContent>
+                    </EmptyState>
+                </section>
+            </LayoutView>
+        </AuthGuard>
+    </NotFound>
+</Router>

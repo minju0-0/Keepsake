@@ -1,0 +1,19 @@
+<div class="py-16 text-center">
+    <p class="ks-eyebrow">@(Variant == "trash" ? "nothing is lost yet" : "a blank first page")</p>
+    <p class="ks-title mt-2">@Title</p>
+    <p class="ks-muted mx-auto mt-2 max-w-md text-sm">@Description</p>
+    @if (ActionContent is not null)
+    {
+        <div class="mt-6 flex justify-center">
+            @ActionContent
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter] public string Icon { get; set; } = "book";
+    [Parameter] public string Variant { get; set; } = "notebooks";
+    [Parameter] public RenderFragment? ActionContent { get; set; }
+}

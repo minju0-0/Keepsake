@@ -1,0 +1,13 @@
+@inherits LayoutComponentBase
+
+<a href="#main" class="sr-only focus:not-sr-only ks-btn ks-btn-primary fixed left-3 top-3 z-50">
+    Skip to content
+</a>
+
+<div class="ks-shell">
+    <NavMenu />
+
+    <main id="main" tabindex="-1" class="ks-sheet focus:outline-none">
+        @Body
+    </main>
+</div>

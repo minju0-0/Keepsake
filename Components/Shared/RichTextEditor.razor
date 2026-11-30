@@ -1,0 +1,255 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="space-y-4">
+    <div class="ks-toolbar"
+         role="toolbar"
+         aria-label="Formatting">
+        <button type="button"
+                class="ks-tool"
+                data-cmd="heading"
+                disabled="@Disabled"
+                aria-pressed="@Labels.On(activeBlock == "H1")"
+                title="Heading 1"
+                @onmousedown:preventDefault="true"
+                @onclick='() => FormatBlockAsync("H1")'>
+            H1
+        </button>
+
+        <button type="button"
+                class="ks-tool"
+                data-cmd="heading2"
+                disabled="@Disabled"
+                aria-pressed="@Labels.On(activeBlock == "H2")"
+                title="Heading 2"
+                @onmousedown:preventDefault="true"
+                @onclick='() => FormatBlockAsync("H2")'>
+            H2
+        </button>
+
+        <button type="button"
+                class="ks-tool px-2.5 text-xs"
+                data-cmd="paragraph"
+                disabled="@Disabled"
+                aria-pressed="@Labels.On(activeBlock == "P")"
+                title="Normal paragraph"
+                @onmousedown:preventDefault="true"
+                @onclick='() => FormatBlockAsync("P")'>
+            Normal
+        </button>
+
+        <button type="button"
+                class="ks-tool"
+                data-cmd="bold"
+                disabled="@Disabled"
+                aria-pressed="@Labels.On(activeBold)"
+                title="Bold"
+                aria-label="Bold"
+                @onmousedown:preventDefault="true"
+                @onclick="ToggleBoldAsync">
+            <Icon Name="bold" Class="size-4" />
+        </button>
+
+        <label class="sr-only" for="editor-font-size">Font size</label>
+        <select id="editor-font-size"
+                class="ks-select"
+                disabled="@Disabled"
+                value="@selectedSize"
+                title="Font size"
+                @onchange="OnSizeChangedAsync">
+            <option value="">Size</option>
+            @foreach (var size in HtmlContentHelper.CuratedSizes)
+            {
+                <option value="@size.CssValue">@size.Label</option>
+            }
+        </select>
+
+        <label class="sr-only" for="editor-font-family">Writing voice</label>
+        <select id="editor-font-family"
+                class="ks-select"
+                disabled="@Disabled"
+                value="@selectedFont"
+                title="Writing voice"
+                @onchange="OnFontChangedAsync">
+            <option value="">Voice</option>
+            @foreach (var font in HtmlContentHelper.CuratedFonts)
+            {
+                <option value="@font.CssValue" style="font-family: @font.CssValue">@font.Label</option>
+            }
+        </select>
+
+        <label class="ks-tool gap-1.5 px-2.5 text-sm @(Disabled || PhotoUploading ? "pointer-events-none opacity-45" : "")"
+               title="Insert photo at cursor"
+               aria-label="Insert photo at cursor"
+               @onmousedown="CaptureSelectionAsync">
+            <Icon Name="@(PhotoUploading ? "loader" : "image")" Class="@(PhotoUploading ? "size-4 animate-spin" : "size-4")" />
+            <span class="hidden sm:inline">@(PhotoUploading ? "Inserting..." : "Photo")</span>
+            <InputFile id="photo-input"
+                       OnChange="HandleFileSelectedAsync"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                       disabled="@(Disabled || PhotoUploading)"
+                       class="sr-only" />
+        </label>
+
+        <button type="button"
+                class="ks-tool px-2.5 text-xs"
+                title="Toggle ruled lines"
+                aria-pressed="@Labels.On(showRuledLines)"
+                @onclick="() => showRuledLines = !showRuledLines">
+            <Icon Name="rows" Class="size-4" />
+        </button>
+
+        @if (ToolbarEndContent is not null)
+        {
+            <div class="ml-auto flex items-center gap-1.5">
+                @ToolbarEndContent
+            </div>
+        }
+    </div>
+
+    <div @ref="editorElement"
+         id="entry-canvas"
+         contenteditable="@(Disabled ? "false" : "true")"
+         role="textbox"
+         aria-multiline="true"
+         aria-label="Entry body"
+         data-placeholder="Write today's page..."
+         class="ks-canvas @(showRuledLines ? "is-ruled" : "") w-full"></div>
+</div>
+
+@code {
+    [Parameter] public string InitialHtml { get; set; } = string.Empty;
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool PhotoUploading { get; set; }
+    [Parameter] public EventCallback<string> HtmlChanged { get; set; }
+    [Parameter] public EventCallback OnSaveShortcut { get; set; }
+    [Parameter] public EventCallback<IBrowserFile> OnPhotoSelected { get; set; }
+    [Parameter] public EventCallback<Guid> OnPhotoRemoved { get; set; }
+    [Parameter] public RenderFragment? ToolbarEndContent { get; set; }
+
+    private ElementReference editorElement;
+    private DotNetObjectReference<RichTextEditor>? dotNetRef;
+    private bool initialized;
+    private string lastAppliedInitialHtml = string.Empty;
+    private string selectedSize = string.Empty;
+    private string selectedFont = string.Empty;
+    private string activeBlock = "P";
+    private bool activeBold;
+    private bool showRuledLines = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            dotNetRef = DotNetObjectReference.Create(this);
+            lastAppliedInitialHtml = InitialHtml;
+            await JS.InvokeVoidAsync("keepsakeEditor.init", editorElement, InitialHtml, dotNetRef);
+            await JS.InvokeVoidAsync("keepsakePhotoObserver.attach", editorElement);
+            initialized = true;
+        }
+        else if (initialized && !string.Equals(InitialHtml, lastAppliedInitialHtml, StringComparison.Ordinal))
+        {
+            lastAppliedInitialHtml = InitialHtml;
+            await JS.InvokeVoidAsync("keepsakeEditor.resetHtml", editorElement, InitialHtml);
+        }
+    }
+
+    public async Task<string> ReadCurrentHtmlAsync()
+    {
+        if (!initialized) return InitialHtml;
+        return await JS.InvokeAsync<string>("keepsakeEditor.getHtml", editorElement);
+    }
+
+    public async Task InsertInlinePhotoAsync(EntryPhoto photo)
+    {
+        if (!initialized) return;
+        var html = await JS.InvokeAsync<string>(
+            "keepsakeEditor.insertPhoto",
+            editorElement,
+            photo.Id.ToString("D"),
+            photo.SignedUrl,
+            photo.FileName,
+            photo.Caption);
+
+        await HtmlChanged.InvokeAsync(html);
+    }
+
+    [JSInvokable]
+    public async Task OnEditorInput(string html)
+    {
+        await HtmlChanged.InvokeAsync(html);
+    }
+
+    [JSInvokable]
+    public async Task OnEditorSaveShortcut(string html)
+    {
+        await HtmlChanged.InvokeAsync(html);
+        await OnSaveShortcut.InvokeAsync();
+    }
+
+    [JSInvokable]
+    public async Task OnInlinePhotoRemoveRequested(string photoId, string updatedHtml)
+    {
+        await HtmlChanged.InvokeAsync(updatedHtml);
+        if (Guid.TryParse(photoId, out var parsedId))
+        {
+            await OnPhotoRemoved.InvokeAsync(parsedId);
+        }
+    }
+
+    private async Task CaptureSelectionAsync()
+    {
+        if (!initialized) return;
+        await JS.InvokeVoidAsync("keepsakeEditor.saveSelection", editorElement);
+    }
+
+    private async Task HandleFileSelectedAsync(InputFileChangeEventArgs e)
+    {
+        if (Disabled || PhotoUploading) return;
+        await OnPhotoSelected.InvokeAsync(e.File);
+    }
+
+    private async Task ToggleBoldAsync()
+    {
+        if (Disabled || !initialized) return;
+        activeBold = !activeBold;
+        var html = await JS.InvokeAsync<string>("keepsakeEditor.exec", editorElement, "bold", null);
+        await HtmlChanged.InvokeAsync(html);
+    }
+
+    private async Task FormatBlockAsync(string tag)
+    {
+        if (Disabled || !initialized) return;
+        activeBlock = tag;
+        var html = await JS.InvokeAsync<string>("keepsakeEditor.exec", editorElement, "formatBlock", tag);
+        await HtmlChanged.InvokeAsync(html);
+    }
+
+    private async Task OnSizeChangedAsync(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString() ?? string.Empty;
+        selectedSize = value;
+        if (string.IsNullOrEmpty(value) || Disabled || !initialized) return;
+
+        var html = await JS.InvokeAsync<string>("keepsakeEditor.applyInlineStyle", editorElement, "fontSize", value);
+        await HtmlChanged.InvokeAsync(html);
+        selectedSize = string.Empty;
+    }
+
+    private async Task OnFontChangedAsync(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString() ?? string.Empty;
+        selectedFont = value;
+        if (string.IsNullOrEmpty(value) || Disabled || !initialized) return;
+
+        var html = await JS.InvokeAsync<string>("keepsakeEditor.applyInlineStyle", editorElement, "fontFamily", value);
+        await HtmlChanged.InvokeAsync(html);
+        selectedFont = string.Empty;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        dotNetRef?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

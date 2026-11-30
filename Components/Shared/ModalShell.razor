@@ -1,0 +1,70 @@
+@inject IJSRuntime JS
+
+@if (Open)
+{
+    <div class="ks-scrim" @onkeydown="HandleKeyDown" @onclick="CloseIfNotBusy">
+        <div @ref="dialogRef"
+             class="ks-dialog focus:outline-none"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="@TitleId"
+             tabindex="-1"
+             @onclick:stopPropagation="true">
+            <div class="flex items-start justify-between gap-4">
+                <h2 id="@TitleId" class="ks-title !text-2xl">@Title</h2>
+                <button type="button"
+                        class="ks-btn !border-transparent !px-2"
+                        disabled="@Busy"
+                        aria-label="Close dialog"
+                        @onclick="OnClose">
+                    <Icon Name="x" Class="size-5" />
+                </button>
+            </div>
+
+            <div class="mt-4">
+                @ChildContent
+            </div>
+
+            @if (FooterContent is not null)
+            {
+                <div class="mt-7 flex flex-wrap justify-end gap-2">
+                    @FooterContent
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter, EditorRequired] public string TitleId { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+
+    private ElementReference dialogRef;
+    private bool wasOpen;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open && !wasOpen)
+        {
+            wasOpen = true;
+            await JS.InvokeVoidAsync("keepsakeA11y.saveTriggerFocus");
+            await JS.InvokeVoidAsync("keepsakeA11y.initModalKeyTrap", dialogRef);
+            await JS.InvokeVoidAsync("keepsakeA11y.focusDialogFirst", dialogRef);
+        }
+        else if (!Open && wasOpen)
+        {
+            wasOpen = false;
+            await JS.InvokeVoidAsync("keepsakeA11y.restoreTriggerFocus");
+        }
+    }
+
+    private Task CloseIfNotBusy() => !Busy ? OnClose.InvokeAsync() : Task.CompletedTask;
+
+    private Task HandleKeyDown(KeyboardEventArgs e) =>
+        e.Key == "Escape" && !Busy ? OnClose.InvokeAsync() : Task.CompletedTask;
+}

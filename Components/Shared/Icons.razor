@@ -1,0 +1,6 @@
+<Icon Name="@Name" Class="@Class" />
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+    [Parameter] public string Class { get; set; } = "size-4";
+}

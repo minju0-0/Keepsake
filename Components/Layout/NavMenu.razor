@@ -1,0 +1,146 @@
+@implements IDisposable
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<header class="mb-2 flex flex-wrap items-end justify-between gap-4 px-2">
+    <a href="@(AuthService.CurrentUser is not null ? "/" : "/welcome")" class="ks-title inline-flex min-h-11 items-baseline !text-2xl no-underline" aria-label="Keepsake home">
+        Keepsake<span class="ks-eyebrow ml-2">a place to write</span>
+    </a>
+
+    <div class="flex items-center gap-2">
+        <ThemeToggle />
+
+        @if (AuthService.CurrentUser is { } user)
+        {
+            <div class="relative">
+                <button @ref="userMenuTriggerRef"
+                        type="button"
+                        class="ks-btn px-3"
+                        aria-haspopup="menu"
+                        aria-expanded="@Labels.On(userMenuOpen)"
+                        @onclick="ToggleUserMenu"
+                        @onkeydown="HandleUserMenuTriggerKeyDown">
+                    <span class="max-w-32 truncate">@user.Username</span>
+                    <Icon Name="chevron-down" Class="size-4 text-ink-soft" />
+                </button>
+
+                @if (userMenuOpen)
+                {
+                    <div @ref="userMenuRef"
+                         role="menu"
+                         aria-label="User menu"
+                         class="popover-menu absolute right-0 z-30 mt-1.5 w-48 p-1.5"
+                         @onkeydown="HandleUserMenuKeyDown">
+                        <div class="border-b border-rule px-3 py-2">
+                            <p class="truncate text-sm font-semibold text-ink">@user.Username</p>
+                            <p class="text-xs text-ink-soft">Private workspace</p>
+                        </div>
+                        <button type="button"
+                                role="menuitem"
+                                class="mt-1 flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm font-medium text-ink hover:bg-paper"
+                                disabled="@signingOut"
+                                @onclick="SignOutAsync">
+                            <Icon Name="log-out" Class="size-4 text-ink-soft" />
+                            <span>@(signingOut ? "Signing out..." : "Sign out")</span>
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</header>
+
+<nav class="ks-nav" aria-label="Sections">
+    @if (AuthService.CurrentUser is not null)
+    {
+        <NavLink class="ks-tab" href="/" Match="NavLinkMatch.All" ActiveClass="is-active">
+            Notebooks
+        </NavLink>
+        <NavLink class="ks-tab" href="/trash" ActiveClass="is-active">
+            Recently deleted
+        </NavLink>
+    }
+    else
+    {
+        <NavLink class="ks-tab" href="/sign-in" ActiveClass="is-active">
+            Sign in
+        </NavLink>
+        <NavLink class="ks-tab" href="/sign-up" ActiveClass="is-active">
+            Sign up
+        </NavLink>
+    }
+</nav>
+
+@code {
+    private ElementReference userMenuTriggerRef;
+    private ElementReference userMenuRef;
+    private bool userMenuOpen;
+    private bool signingOut;
+
+    protected override void OnInitialized()
+    {
+        AuthService.Changed += OnAuthChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (userMenuOpen)
+        {
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", userMenuRef);
+        }
+    }
+
+    private void ToggleUserMenu() => userMenuOpen = !userMenuOpen;
+
+    private async Task HandleUserMenuTriggerKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && userMenuOpen)
+        {
+            userMenuOpen = false;
+        }
+        else if (e.Key == "ArrowDown")
+        {
+            userMenuOpen = true;
+            await Task.Yield();
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", userMenuRef);
+            await JS.InvokeVoidAsync("keepsakeA11yMenu.focusFirstItem", userMenuRef);
+        }
+    }
+
+    private async Task HandleUserMenuKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            userMenuOpen = false;
+            await userMenuTriggerRef.FocusAsync();
+        }
+    }
+
+    private void CloseMenus() => userMenuOpen = false;
+
+    private async Task SignOutAsync()
+    {
+        if (signingOut) return;
+        signingOut = true;
+        CloseMenus();
+        await AuthService.SignOutAsync();
+        signingOut = false;
+        Navigation.NavigateTo("/sign-in", replace: true);
+    }
+
+    private void OnAuthChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        CloseMenus();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        AuthService.Changed -= OnAuthChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

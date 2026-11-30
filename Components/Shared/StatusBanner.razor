@@ -1,0 +1,99 @@
+@implements IDisposable
+
+@if (!string.IsNullOrWhiteSpace(Message) && !dismissed)
+{
+    <div class="@CssClass flex items-start gap-3"
+         role="@Role"
+         aria-live="polite"
+         @onmouseenter="PauseDismiss"
+         @onmouseleave="ResumeDismiss"
+         @onfocusin="PauseDismiss"
+         @onfocusout="ResumeDismiss">
+        <Icon Name="@IconName" Class="mt-0.5 size-4 shrink-0" />
+        <span class="flex-1 text-sm">@Message</span>
+        @if (Dismissible)
+        {
+            <button type="button"
+                    class="-my-2 -mr-2 inline-grid size-11 shrink-0 place-items-center rounded-md text-ink-soft hover:text-ink"
+                    aria-label="Dismiss notice"
+                    @onclick="Dismiss">
+                <Icon Name="x" Class="size-4" />
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public string Kind { get; set; } = "error";
+    [Parameter] public bool Dismissible { get; set; } = true;
+    [Parameter] public bool AutoDismissSuccess { get; set; }
+
+    private bool dismissed;
+    private string? lastMessage;
+    private bool paused;
+    private CancellationTokenSource? timerCts;
+
+    protected override void OnParametersSet()
+    {
+        if (!string.Equals(Message, lastMessage, StringComparison.Ordinal))
+        {
+            lastMessage = Message;
+            dismissed = false;
+            ScheduleAutoDismiss();
+        }
+    }
+
+    private void ScheduleAutoDismiss()
+    {
+        timerCts?.Cancel();
+        timerCts?.Dispose();
+        timerCts = null;
+
+        if (AutoDismissSuccess && Kind == "success" && !string.IsNullOrWhiteSpace(Message))
+        {
+            var cts = new CancellationTokenSource();
+            timerCts = cts;
+            _ = RunAutoDismissAsync(cts.Token);
+        }
+    }
+
+    private async Task RunAutoDismissAsync(CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(4500, ct);
+            if (!paused && !ct.IsCancellationRequested)
+            {
+                dismissed = true;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            // Replaced or disposed cleanly.
+        }
+    }
+
+    private void PauseDismiss() => paused = true;
+    private void ResumeDismiss()
+    {
+        paused = false;
+        if (AutoDismissSuccess && Kind == "success" && !dismissed && !string.IsNullOrWhiteSpace(Message))
+        {
+            ScheduleAutoDismiss();
+        }
+    }
+
+    private void Dismiss() => dismissed = true;
+
+    private string CssClass => Kind == "error" ? "ks-alert ks-alert-error" : "ks-alert";
+    private string Role => Kind == "error" ? "alert" : "status";
+    private string IconName => Kind == "success" ? "check" : "alert";
+
+    public void Dispose()
+    {
+        timerCts?.Cancel();
+        timerCts?.Dispose();
+    }
+}

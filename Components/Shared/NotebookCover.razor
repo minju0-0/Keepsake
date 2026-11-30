@@ -1,0 +1,53 @@
+<article class="group relative">
+    <div class="ks-cover" data-tone="@CoverTone">
+        <a href="/journals/@Card.Id"
+           class="absolute inset-0 z-[1] rounded-[3px_10px_10px_3px]"
+           aria-label="Open @Card.Title"></a>
+
+        <div class="ks-label pointer-events-none relative z-[2]">
+            <h3 class="line-clamp-2">@Card.Title</h3>
+            @if (!string.IsNullOrWhiteSpace(Card.Description))
+            {
+                <p class="mt-1 line-clamp-2 text-xs text-[#55565E]">@Card.Description</p>
+            }
+        </div>
+
+        <div class="pointer-events-none relative z-[2] flex items-end justify-between gap-2">
+            <small class="block tabular-nums">@Labels.Count(Card.EntryCount, "entry", "entries") · @Dates.ShortDate(Card.LastEntryAt, "new")</small>
+
+            <div class="pointer-events-auto relative z-10 mr-3 flex items-center gap-1">
+                <button type="button"
+                        class="inline-grid size-11 place-items-center rounded-md border border-white/25 bg-black/20 text-[#FBF8F1] hover:bg-black/35"
+                        aria-label="Rename @Card.Title"
+                        title="Rename notebook"
+                        @onclick="() => OnRename.InvokeAsync(Card)">
+                    <Icon Name="edit" Class="size-4" />
+                </button>
+                <button type="button"
+                        class="inline-grid size-11 place-items-center rounded-md border border-white/25 bg-black/20 text-[#FBF8F1] hover:bg-black/35"
+                        aria-label="Delete @Card.Title"
+                        title="Delete notebook"
+                        @onclick="() => OnDelete.InvokeAsync(Card)">
+                    <Icon Name="trash" Class="size-4" />
+                </button>
+            </div>
+        </div>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public JournalCard Card { get; set; } = default!;
+    [Parameter] public int Index { get; set; }
+    [Parameter] public bool AnimateEntry { get; set; }
+    [Parameter] public EventCallback<JournalCard> OnRename { get; set; }
+    [Parameter] public EventCallback<JournalCard> OnDelete { get; set; }
+
+    private string CoverTone => (Card.Id.ToByteArray()[0] % 5) switch
+    {
+        0 => "moss",
+        1 => "ink",
+        2 => "clay",
+        3 => "plum",
+        _ => "ochre"
+    };
+}

@@ -1,0 +1,47 @@
+@inject IWebHostEnvironment Env
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <base href="/" />
+    <script>
+        (() => {
+            try {
+                const mode = localStorage.getItem("keepsake-theme") || "system";
+                const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+                const resolved = (mode === "light" || mode === "dark") ? mode : (prefersDark ? "dark" : "light");
+                document.documentElement.dataset.themeMode = mode;
+                document.documentElement.dataset.theme = resolved;
+                if (resolved === "dark") document.documentElement.classList.add("dark");
+            } catch {
+                document.documentElement.dataset.themeMode = "system";
+                document.documentElement.dataset.theme = "light";
+            }
+        })();
+    </script>
+    <link rel="preload" href="fonts/literata-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="@($"css/app.css?v={AssetVersion("css/app.css")}")" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='3' y='2' width='18' height='20' rx='3' fill='%232C4F7C'/%3E%3Cpath d='M7 2v20M11 7h6M11 11h6M11 15h4' stroke='%23FBF8F1' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <script src="_framework/blazor.web.js"></script>
+    <script src="@($"js/site.js?v={AssetVersion("js/site.js")}")"></script>
+</body>
+
+</html>
+
+@code {
+    private long AssetVersion(string relativePath)
+    {
+        var fullPath = System.IO.Path.Combine(Env.WebRootPath, relativePath.Replace('/', System.IO.Path.DirectorySeparatorChar));
+        return System.IO.File.Exists(fullPath)
+            ? System.IO.File.GetLastWriteTimeUtc(fullPath).Ticks
+            : 1;
+    }
+}
