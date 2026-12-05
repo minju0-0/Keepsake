@@ -37,7 +37,7 @@
         <div class="mb-5">
             <p class="ks-eyebrow">page one</p>
             <h1 class="ks-title !text-3xl sm:!text-4xl">Start a journal</h1>
-            <p class="ks-muted mt-1.5 text-sm">Pick a username and password to bind your first notebook.</p>
+            <p class="ks-muted mt-1.5 text-sm">Enter a username, email, and password to bind your first notebook.</p>
         </div>
 
         <div class="mb-4 space-y-2">
@@ -60,6 +60,21 @@
                 <p id="signup-username-hint" class="ks-muted text-xs">3 to 32 characters: letters, numbers, underscores, or hyphens.</p>
                 <div id="signup-username-err" aria-live="polite">
                     <ValidationMessage For="() => form.Username" />
+                </div>
+            </div>
+
+            <div class="ks-field">
+                <label for="signup-email">Email</label>
+                <InputText id="signup-email"
+                           type="email"
+                           class="ks-input"
+                           autocomplete="email"
+                           aria-describedby="signup-email-err"
+                           disabled="@isSubmitting"
+                           placeholder="you@example.com"
+                           @bind-Value="form.Email" />
+                <div id="signup-email-err" aria-live="polite">
+                    <ValidationMessage For="() => form.Email" />
                 </div>
             </div>
 

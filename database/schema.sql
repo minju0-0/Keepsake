@@ -159,6 +159,22 @@ GROUP BY
     j.id, j.user_id, j.title, j.description, j.created_at, j.updated_at,
     s.current_streak, s.longest_streak, s.wrote_today;
 
+-- 4b. Username -> email lookup for username-only sign-in
+CREATE OR REPLACE FUNCTION public.get_email_for_username(p_username text)
+RETURNS text
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT u.email
+    FROM auth.users u
+    WHERE lower(u.raw_user_meta_data ->> 'username') = lower(trim(p_username))
+    LIMIT 1;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_email_for_username(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_email_for_username(text) TO anon, authenticated;
+
 -- 5. Lock 1: Explicit GRANTs
 REVOKE ALL ON public.journals, public.entries, public.entry_photos,
     public.user_streak_summary, public.journal_dashboard FROM anon, public;

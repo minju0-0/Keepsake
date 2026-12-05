@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage;
 using Keepsake.Models.Entities;
 using Keepsake.Models.Forms;
@@ -101,7 +102,19 @@ public sealed class AuthService : IAuthService, IDisposable
         try
         {
             var username = form.Username.Trim();
-            var authEmail = ToSupabaseEmail(username);
+            var authEmail = form.Email.Trim().ToLowerInvariant();
+            var (rpcAvailable, existingEmail) = await ResolveAuthEmailForUsernameAsync(username);
+            if (!rpcAvailable)
+            {
+                return ServiceResult.Fail(
+                    "Database setup update required: run the latest database/schema.sql in your Supabase SQL Editor so username sign-in can look up your email.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(existingEmail))
+            {
+                return ServiceResult.Fail("That username is already taken. Try signing in instead.");
+            }
+
             var options = new SignUpOptions
             {
                 Data = new Dictionary<string, object> { ["username"] = username }
@@ -112,7 +125,7 @@ public sealed class AuthService : IAuthService, IDisposable
             // Supabase returns an obfuscated user with empty Identities when the identifier already exists.
             if (result.User?.Identities is { Count: 0 })
             {
-                return ServiceResult.Fail("That username is already taken. Try signing in instead.");
+                return ServiceResult.Fail("An account with that email already exists. Try signing in instead.");
             }
 
             if (result.Session is not null)
@@ -142,7 +155,8 @@ public sealed class AuthService : IAuthService, IDisposable
     {
         try
         {
-            var authEmail = ToSupabaseEmail(form.Username);
+            var (_, resolvedEmail) = await ResolveAuthEmailForUsernameAsync(form.Username);
+            var authEmail = !string.IsNullOrWhiteSpace(resolvedEmail) ? resolvedEmail : ToSupabaseEmail(form.Username);
             var session = await _supabase.Auth.SignInWithPassword(authEmail, form.Password);
             if (session is null || string.IsNullOrWhiteSpace(session.AccessToken))
             {
@@ -195,9 +209,36 @@ public sealed class AuthService : IAuthService, IDisposable
         return at > 0 ? email[..at] : (string.IsNullOrWhiteSpace(email) ? "user" : email);
     }
 
-    // Supabase Auth requires an email identifier underneath; map normalized usernames to a synthetic domain.
+    // Supabase Auth requires an email identifier underneath; map normalized usernames to a synthetic domain as legacy fallback.
     private static string ToSupabaseEmail(string username) =>
         $"{username.Trim().ToLowerInvariant()}@{AuthEmailDomain}";
+
+    private async Task<(bool Available, string? Email)> ResolveAuthEmailForUsernameAsync(string username)
+    {
+        try
+        {
+            var response = await _supabase.Rpc(
+                "get_email_for_username",
+                new Dictionary<string, object> { ["p_username"] = username.Trim() });
+
+            if (response.ResponseMessage is { IsSuccessStatusCode: false })
+            {
+                return (false, null);
+            }
+
+            if (string.IsNullOrWhiteSpace(response.Content) || response.Content == "null")
+            {
+                return (true, null);
+            }
+
+            var email = JsonSerializer.Deserialize<string?>(response.Content);
+            return (true, string.IsNullOrWhiteSpace(email) ? null : email.Trim());
+        }
+        catch (Supabase.Postgrest.Exceptions.PostgrestException)
+        {
+            return (false, null);
+        }
+    }
 
     private void OnSupabaseAuthStateChanged(IGotrueClient<User, Session> sender, AuthState state)
     {
@@ -256,14 +297,14 @@ public sealed class AuthService : IAuthService, IDisposable
     {
         "invalid_credentials" => "Incorrect username or password.",
         "email_not_confirmed" => "Supabase blocked sign-in because 'Confirm email' is still enabled in your Supabase project. Turn off Authentication -> Sign In / Providers -> Email -> Confirm email, or confirm this user in Supabase Auth -> Users.",
-        "user_already_exists" or "email_exists" => "That username is already taken.",
+        "user_already_exists" or "email_exists" => "An account with that email or username already exists.",
         "weak_password" => "Please choose a stronger password (at least 8 characters).",
         "over_email_send_rate_limit" or "over_request_rate_limit" => "Too many attempts. Wait a moment and try again.",
         _ => ex.Reason switch
         {
             FailureHint.Reason.Offline => "Unable to reach Supabase right now. Check your connection.",
             FailureHint.Reason.UserEmailNotConfirmed => "Supabase blocked sign-in because 'Confirm email' is still enabled in your Supabase project. Turn off Authentication -> Sign In / Providers -> Email -> Confirm email.",
-            FailureHint.Reason.UserAlreadyRegistered => "That username is already taken.",
+            FailureHint.Reason.UserAlreadyRegistered => "An account with that email or username already exists.",
             FailureHint.Reason.UserBadLogin => "Incorrect username or password.",
             _ => fallback
         }
