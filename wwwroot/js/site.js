@@ -580,6 +580,108 @@ window.keepsakeA11yMenu = {
 };
 
 window.keepsakeLanding = {
+    _state: null,
+
+    init(dotNetRef) {
+        this.dispose();
+
+        const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const navWrap = document.querySelector("[data-landing-nav]");
+        const navLinks = Array.from(document.querySelectorAll("[data-nav-section]"));
+        const stage = document.querySelector("[data-lp-stage]");
+        const cleanups = [];
+
+        if (navWrap) {
+            const syncScroll = () => {
+                navWrap.classList.toggle("is-scrolled", window.scrollY > 12);
+            };
+            syncScroll();
+            window.addEventListener("scroll", syncScroll, { passive: true });
+            cleanups.push(() => window.removeEventListener("scroll", syncScroll));
+        }
+
+        if (navLinks.length > 0 && "IntersectionObserver" in window) {
+            const sectionMap = new Map();
+            navLinks.forEach((link) => {
+                const id = link.getAttribute("data-nav-section");
+                const sec = id ? document.getElementById(id) : null;
+                if (sec) sectionMap.set(sec, link);
+            });
+
+            if (sectionMap.size > 0) {
+                const navObserver = new IntersectionObserver((entries) => {
+                    const visible = entries
+                        .filter((e) => e.isIntersecting)
+                        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+                    if (!visible) return;
+                    const activeLink = sectionMap.get(visible.target);
+                    navLinks.forEach((l) => l.classList.toggle("is-active", l === activeLink));
+                }, { rootMargin: "-25% 0px -55% 0px", threshold: [0.1, 0.35] });
+
+                sectionMap.forEach((_, sec) => navObserver.observe(sec));
+                cleanups.push(() => navObserver.disconnect());
+            }
+        }
+
+        if (!reduced && stage && window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+            let rafId = 0;
+            let px = 0;
+            let py = 0;
+
+            const commit = () => {
+                rafId = 0;
+                stage.style.setProperty("--lp-px", px.toFixed(3));
+                stage.style.setProperty("--lp-py", py.toFixed(3));
+            };
+
+            const onMove = (e) => {
+                const rect = stage.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                px = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
+                py = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
+                if (!rafId) rafId = window.requestAnimationFrame(commit);
+            };
+
+            const onLeave = () => {
+                px = 0;
+                py = 0;
+                if (!rafId) rafId = window.requestAnimationFrame(commit);
+            };
+
+            stage.addEventListener("pointermove", onMove, { passive: true });
+            stage.addEventListener("pointerleave", onLeave);
+            cleanups.push(() => {
+                if (rafId) window.cancelAnimationFrame(rafId);
+                stage.removeEventListener("pointermove", onMove);
+                stage.removeEventListener("pointerleave", onLeave);
+                stage.style.removeProperty("--lp-px");
+                stage.style.removeProperty("--lp-py");
+            });
+        }
+
+        if (dotNetRef) {
+            const onKeyDown = (e) => {
+                if (window.location.pathname !== "/welcome") return;
+                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+                    e.preventDefault();
+                    dotNetRef.invokeMethodAsync("OnLandingSaveShortcut").catch(() => {});
+                }
+            };
+            window.addEventListener("keydown", onKeyDown);
+            cleanups.push(() => window.removeEventListener("keydown", onKeyDown));
+        }
+
+        this._state = { cleanups };
+    },
+
+    dispose() {
+        if (!this._state) return;
+        this._state.cleanups.forEach((fn) => {
+            try { fn(); } catch { /* ignore cleanup errors on unmount */ }
+        });
+        this._state = null;
+    },
+
     scrollToSection(sectionId) {
         if (!sectionId) return;
         const target = document.getElementById(sectionId);

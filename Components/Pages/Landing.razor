@@ -1,36 +1,39 @@
 @page "/welcome"
 @layout LandingLayout
 @using System.Globalization
+@implements IAsyncDisposable
 @inject IAuthService AuthService
 @inject IJSRuntime JS
 
 <PageTitle>Keepsake, a private place to write</PageTitle>
 
-<header class="lp-wrap lp-nav">
-    <a href="/welcome" class="lp-brand" aria-label="Keepsake home">
-        Keepsake<span class="ks-eyebrow">a place to write</span>
-    </a>
+<div class="lp-nav-wrap" data-landing-nav>
+    <header class="lp-wrap lp-nav">
+        <a href="/welcome" class="lp-brand" aria-label="Keepsake home">
+            Keepsake<span class="ks-eyebrow">a place to write</span>
+        </a>
 
-    <nav class="lp-links" aria-label="Primary">
-        <a href="/welcome#features" @onclick='() => ScrollToSectionAsync("features")' @onclick:preventDefault>Features</a>
-        <a href="/welcome#notebooks" @onclick='() => ScrollToSectionAsync("notebooks")' @onclick:preventDefault>Notebooks</a>
-        <a href="/welcome#how" @onclick='() => ScrollToSectionAsync("how")' @onclick:preventDefault>How it works</a>
-        <a href="/welcome#private" @onclick='() => ScrollToSectionAsync("private")' @onclick:preventDefault>Privacy</a>
-    </nav>
+        <nav class="lp-links" aria-label="Primary">
+            <a href="/welcome#notebooks" data-nav-section="notebooks" @onclick='() => ScrollToSectionAsync("notebooks")' @onclick:preventDefault>Notebooks</a>
+            <a href="/welcome#features" data-nav-section="features" @onclick='() => ScrollToSectionAsync("features")' @onclick:preventDefault>Features</a>
+            <a href="/welcome#how" data-nav-section="how" @onclick='() => ScrollToSectionAsync("how")' @onclick:preventDefault>How it works</a>
+            <a href="/welcome#private" data-nav-section="private" @onclick='() => ScrollToSectionAsync("private")' @onclick:preventDefault>Privacy</a>
+        </nav>
 
-    <div class="lp-row">
-        <ThemeToggle />
-        @if (AuthService.CurrentUser is not null)
-        {
-            <a class="ks-btn ks-btn-primary" href="/">Open notebooks</a>
-        }
-        else
-        {
-            <a class="ks-btn" href="/sign-in">Sign in</a>
-            <a class="ks-btn ks-btn-primary" href="/sign-up">Start writing</a>
-        }
-    </div>
-</header>
+        <div class="lp-row">
+            <ThemeToggle />
+            @if (AuthService.CurrentUser is not null)
+            {
+                <a class="ks-btn ks-btn-primary" href="/">Open notebooks</a>
+            }
+            else
+            {
+                <a class="ks-btn" href="/sign-in">Sign in</a>
+                <a class="ks-btn ks-btn-primary" href="/sign-up">Start writing</a>
+            }
+        </div>
+    </header>
+</div>
 
 <main id="landing-main" tabindex="-1" class="focus:outline-none">
     <section class="lp-wrap lp-hero">
@@ -52,39 +55,109 @@
             <p class="ks-muted lp-note">Just a username and a password. Nothing else to set up.</p>
         </div>
 
-        <div class="lp-stage" aria-hidden="true">
-            <div class="ks-cover lp-cover-tilt" data-tone="moss">
-                <div class="ks-label"><h3>Small gratitudes</h3></div>
-                <small>41 entries</small>
-            </div>
-
-            <div class="ks-sheet lp-entry">
-                <span class="lp-tape lp-tape-butter" style="width:6rem;top:-.8rem;right:2.5rem;transform:rotate(3deg)"></span>
-                <p class="ks-eyebrow">Thu 26 Nov, 9:42 pm</p>
-                <h3 class="ks-title lp-entry-title">Graph traversal, finally</h3>
-                <div class="lp-lined"><b>BFS clicked</b> once I drew the queue on paper. Tomorrow: DFS with the stack, same graph.</div>
-                <div class="lp-row">
-                    <span class="lp-chip">B</span>
-                    <span class="lp-chip">H</span>
-                    <span class="lp-chip lp-chip-wide">Voice</span>
+        <div class="lp-stage" data-lp-stage aria-label="Interactive journal preview">
+            <div class="lp-stage-layer lp-layer-cover" aria-hidden="true">
+                <div class="ks-cover lp-cover-tilt" data-tone="moss">
+                    <div class="ks-label"><p class="ks-label-title">Small gratitudes</p></div>
+                    <small>41 entries</small>
                 </div>
             </div>
 
-            <div class="ks-streak lp-streak">
-                <div>
-                    <div class="ks-streak-num flex items-center gap-1.5 tabular-nums">
-                        <Icon Name="flame" Class="size-7 shrink-0 text-[var(--stamp)]" />
-                        <span>6</span>
+            <div class="lp-stage-layer lp-layer-sheet">
+                <div class="ks-sheet lp-entry">
+                    <span class="lp-tape lp-tape-butter" style="width:6rem;top:-.8rem;right:2.5rem;transform:rotate(3deg)" aria-hidden="true"></span>
+                    <p class="ks-eyebrow">Thu 26 Nov, 9:42 pm</p>
+                    <p class="ks-title lp-entry-title">Graph traversal, finally</p>
+                    <div class="lp-lined @HeroVoice.CssClass">
+                        @if (heroBold)
+                        {
+                            <strong>BFS clicked</strong>
+                        }
+                        else
+                        {
+                            @("BFS clicked")
+                        }
+                        @if (heroHand)
+                        {
+                            @(" ")<span class="lp-inline-hand">once I drew the queue on paper.</span>
+                        }
+                        else
+                        {
+                            @(" once I drew the queue on paper.")
+                        }
+                        @(" Tomorrow: DFS with the stack, same graph.")
                     </div>
-                    <div class="ks-muted lp-tiny">day streak</div>
+                    <div class="lp-sheet-foot">
+                        <div class="lp-row" role="group" aria-label="Try formatting on sample entry">
+                            <button type="button"
+                                    class="lp-chip"
+                                    aria-pressed="@Labels.On(heroBold)"
+                                    aria-label="Toggle bold emphasis"
+                                    title="Toggle bold"
+                                    @onclick="ToggleHeroBold">
+                                B
+                            </button>
+                            <button type="button"
+                                    class="lp-chip"
+                                    aria-pressed="@Labels.On(heroHand)"
+                                    aria-label="Toggle handwritten note emphasis"
+                                    title="Toggle handwritten highlight"
+                                    @onclick="ToggleHeroHand">
+                                H
+                            </button>
+                            <button type="button"
+                                    class="lp-chip lp-chip-wide"
+                                    aria-label="Cycle writing voice, currently @HeroVoice.Label"
+                                    title="Cycle writing voice"
+                                    @onclick="CycleHeroVoice">
+                                @HeroVoice.Label
+                            </button>
+                        </div>
+
+                        <button type="button"
+                                class="lp-save-pill"
+                                title="Try saving (Ctrl/Cmd + S)"
+                                @onclick="TriggerDemoSave">
+                            @if (demoSaved)
+                            {
+                                <span @key="saveTick" class="ks-saved lp-stamp-pop">Saved</span>
+                            }
+                            else
+                            {
+                                <span>Ctrl + S</span>
+                            }
+                        </button>
+                    </div>
                 </div>
-                <ol class="ks-days">
-                    <li class="ks-day" data-done="true">M</li>
-                    <li class="ks-day" data-done="true">T</li>
-                    <li class="ks-day" data-done="true">W</li>
-                    <li class="ks-day" data-done="true">T</li>
-                    <li class="ks-day">F</li>
-                </ol>
+            </div>
+
+            <div class="lp-stage-layer lp-layer-streak">
+                <div class="ks-streak lp-streak">
+                    <div>
+                        <div class="ks-streak-num flex items-center gap-1.5 tabular-nums">
+                            <Icon Name="flame" Class="size-7 shrink-0 text-[var(--stamp)]" />
+                            <span>@(heroFridayDone ? 7 : 6)</span>
+                        </div>
+                        <div class="ks-muted lp-tiny">day streak</div>
+                    </div>
+                    <ol class="ks-days" aria-label="Sample streak week">
+                        <li class="ks-day" data-done="true" aria-label="Monday written">M</li>
+                        <li class="ks-day" data-done="true" aria-label="Tuesday written">T</li>
+                        <li class="ks-day" data-done="true" aria-label="Wednesday written">W</li>
+                        <li class="ks-day" data-done="true" aria-label="Thursday written">T</li>
+                        <li>
+                            <button type="button"
+                                    class="ks-day lp-day-btn"
+                                    data-done="@Labels.On(heroFridayDone)"
+                                    aria-pressed="@Labels.On(heroFridayDone)"
+                                    aria-label="Stamp Friday streak"
+                                    title="Click to stamp Friday"
+                                    @onclick="ToggleHeroFriday">
+                                F
+                            </button>
+                        </li>
+                    </ol>
+                </div>
             </div>
         </div>
     </section>
@@ -94,23 +167,38 @@
             <p class="ks-eyebrow">one desk, many notebooks</p>
             <h2 class="ks-title lp-h2">A notebook for every part of your life.</h2>
         </div>
-        <div class="lp-covers">
-            <div class="ks-cover" data-tone="ink">
-                <div class="ks-label"><h3>CS 301 class log</h3></div>
-                <small>Lectures, labs and quiz nerves</small>
+        <div class="lp-covers" role="group" aria-label="Sample notebooks">
+            @for (var i = 0; i < SampleNotebooks.Length; i++)
+            {
+                var idx = i;
+                var nb = SampleNotebooks[idx];
+                <button type="button"
+                        class="lp-cover-btn @nb.ExtraClass"
+                        aria-pressed="@Labels.On(selectedNotebookIndex == idx)"
+                        aria-label="Peek inside @nb.Title"
+                        @onclick="() => selectedNotebookIndex = idx">
+                    <div class="ks-cover" data-tone="@nb.Tone">
+                        <div class="ks-label"><h3>@nb.Title</h3></div>
+                        <small>@nb.Subtitle</small>
+                    </div>
+                </button>
+            }
+        </div>
+
+        @{
+            var activeNotebook = SampleNotebooks[selectedNotebookIndex];
+        }
+        <div class="lp-peek" aria-live="polite">
+            <div @key="selectedNotebookIndex" class="lp-peek-body">
+                <div class="lp-peek-meta">
+                    <span class="lp-peek-title">@activeNotebook.Title</span>
+                    <span class="ks-muted lp-tiny tabular-nums">@activeNotebook.EntryCount · @activeNotebook.SampleDate</span>
+                </div>
+                <p class="lp-peek-quote @activeNotebook.VoiceCss">“@activeNotebook.SampleLine”</p>
             </div>
-            <div class="ks-cover lp-drop" data-tone="moss">
-                <div class="ks-label"><h3>Small gratitudes</h3></div>
-                <small>Three good things a day</small>
-            </div>
-            <div class="ks-cover" data-tone="clay">
-                <div class="ks-label"><h3>Dispatches from Samar</h3></div>
-                <small>Trips, ferries and food</small>
-            </div>
-            <div class="ks-cover lp-drop" data-tone="plum">
-                <div class="ks-label"><h3>Night reflections</h3></div>
-                <small>What today actually was</small>
-            </div>
+            <a class="ks-btn" href="@(AuthService.CurrentUser is not null ? "/" : "/sign-up")">
+                @(AuthService.CurrentUser is not null ? "Open notebooks" : "Start one like this")
+            </a>
         </div>
     </section>
 
@@ -123,43 +211,88 @@
             <article class="lp-card lp-span-4">
                 <h3 class="ks-title lp-h3">A writing canvas on ruled lines</h3>
                 <p class="ks-muted lp-copy">Headings, bold text, a few sizes and a few voices, from a bookish serif to your own handwriting. Press Ctrl or Cmd + S and it is saved.</p>
-                <div class="lp-lined lp-sample">
+                <div class="lp-lined lp-sample @CanvasVoice.CssClass">
                     <strong>Lab 7, post-mortem</strong><br />
-                    <span class="voice-hand">off-by-one in the pager, fixed by lunch.</span>
+                    <span class="@(CanvasVoice.Key == "hand" ? "voice-hand" : "")">off-by-one in the pager, fixed by lunch.</span>
+                </div>
+                <div class="lp-voice-bar">
+                    <div class="lp-voice-pills" role="group" aria-label="Preview writing voice">
+                        @for (var i = 0; i < Voices.Length; i++)
+                        {
+                            var idx = i;
+                            var voice = Voices[idx];
+                            <button type="button"
+                                    class="lp-voice-btn"
+                                    aria-pressed="@Labels.On(canvasVoiceIndex == idx)"
+                                    @onclick="() => SelectCanvasVoice(idx)">
+                                @voice.Label
+                            </button>
+                        }
+                    </div>
+                    <button type="button" class="lp-save-pill" @onclick="TriggerDemoSave">
+                        @if (demoSaved)
+                        {
+                            <span @key="saveTick" class="ks-saved lp-stamp-pop">Saved</span>
+                        }
+                        else
+                        {
+                            <span>Save (Ctrl + S)</span>
+                        }
+                    </button>
                 </div>
             </article>
 
             <article class="lp-card lp-span-2 lp-butter">
                 <h3 class="ks-title lp-h3">Keep the streak</h3>
                 <p class="lp-copy">Write once a day. Miss a day and it breaks, so a line before bed counts.</p>
-                <ol class="ks-days" aria-label="Sample streak week">
-                    <li class="ks-day" data-done="true">M</li>
-                    <li class="ks-day" data-done="true">T</li>
-                    <li class="ks-day" data-done="true">W</li>
-                    <li class="ks-day">T</li>
+                <ol class="ks-days" aria-label="Interactive sample streak week">
+                    @for (var i = 0; i < bentoDays.Length; i++)
+                    {
+                        var idx = i;
+                        var isDone = bentoDays[idx];
+                        <li>
+                            <button type="button"
+                                    class="ks-day lp-day-btn"
+                                    data-done="@Labels.On(isDone)"
+                                    aria-pressed="@Labels.On(isDone)"
+                                    aria-label="Toggle @BentoDayNames[idx]"
+                                    @onclick="() => ToggleBentoDay(idx)">
+                                @BentoDayLetters[idx]
+                            </button>
+                        </li>
+                    }
                 </ol>
+                <p class="lp-bento-streak-foot">@Labels.Count(BentoCheckedCount, "day", "days") stamped this week</p>
             </article>
 
             <article class="lp-card lp-span-2">
                 <h3 class="ks-title lp-h3">Photos, right where you wrote</h3>
                 <p class="ks-muted lp-copy">Drop a picture in at the cursor. It sits on the page like a taped-in print.</p>
+                <div class="lp-mini-print" aria-hidden="true">
+                    <div class="lp-mini-frame"></div>
+                </div>
             </article>
 
             <article class="lp-card lp-span-2">
                 <h3 class="ks-title lp-h3">Take it with you</h3>
                 <p class="ks-muted lp-copy">Export one entry or a whole notebook as a PDF or a Word file.</p>
+                <div class="lp-export-slips" aria-hidden="true">
+                    <span class="lp-export-slip">.PDF</span>
+                    <span class="lp-export-slip">.DOCX</span>
+                </div>
             </article>
 
             <article class="lp-card lp-span-2 lp-sage">
                 <h3 class="ks-title lp-h3">Nothing lost by accident</h3>
                 <p class="lp-copy">Deleted entries wait in Recently deleted until you restore them.</p>
+                <div class="lp-tear-note" aria-hidden="true">Restorable anytime</div>
             </article>
         </div>
     </section>
 
     <section class="lp-wrap lp-section" id="how">
         <div class="ks-sheet lp-how">
-            <span class="lp-tape lp-tape-sage" style="width:6rem;top:-.8rem;left:3.5rem;transform:rotate(-3deg)"></span>
+            <span class="lp-tape lp-tape-sage" style="width:6rem;top:-.8rem;left:3.5rem;transform:rotate(-3deg)" aria-hidden="true"></span>
             <div>
                 <p class="ks-eyebrow">three small steps</p>
                 <h2 class="ks-title lp-h2">From blank page to habit.</h2>
@@ -202,7 +335,7 @@
 
     <section class="lp-wrap lp-section lp-last">
         <div class="ks-sheet lp-cta">
-            <span class="lp-tape lp-tape-butter" style="width:7rem;top:-.8rem;left:50%;margin-left:-3.5rem;transform:rotate(2deg)"></span>
+            <span class="lp-tape lp-tape-butter" style="width:7rem;top:-.8rem;left:50%;margin-left:-3.5rem;transform:rotate(2deg)" aria-hidden="true"></span>
             <p class="ks-eyebrow">page one is waiting</p>
             <h2 class="ks-title lp-h2 lp-cta-title">Start your first notebook tonight.</h2>
             @if (AuthService.CurrentUser is not null)
@@ -235,8 +368,117 @@
 </footer>
 
 @code {
+    private sealed record VoiceOption(string Key, string Label, string CssClass);
+    private sealed record NotebookPreview(
+        string Tone,
+        string Title,
+        string Subtitle,
+        string ExtraClass,
+        string EntryCount,
+        string SampleDate,
+        string SampleLine,
+        string VoiceCss);
+
+    private static readonly VoiceOption[] Voices =
+    [
+        new("book", "Serif", "voice-book"),
+        new("sans", "Sans", "voice-sans"),
+        new("hand", "Hand", "voice-hand"),
+        new("mono", "Typewriter", "voice-mono")
+    ];
+
+    private static readonly NotebookPreview[] SampleNotebooks =
+    [
+        new("ink", "CS 301 class log", "Lectures, labs and quiz nerves", "", "18 entries", "Wed 25 Nov", "Red-black tree rotations finally made sense once I traced the uncle-color cases by hand.", "voice-mono"),
+        new("moss", "Small gratitudes", "Three good things a day", "lp-drop", "41 entries", "Thu 26 Nov", "Cold rain outside, hot pandesal before the 7:30 lecture, and finishing the lab early.", "voice-hand"),
+        new("clay", "Dispatches from Samar", "Trips, ferries and food", "", "9 entries", "Sat 14 Nov", "Caught the early boat out of Catbalogan before the wind picked up; coffee in a tin mug on deck.", "voice-book"),
+        new("plum", "Night reflections", "What today actually was", "lp-drop", "27 entries", "Tue 24 Nov", "Slow morning, messy afternoon, quiet midnight. Glad I wrote two honest lines anyway.", "voice-book")
+    ];
+
+    private static readonly string[] BentoDayLetters = ["M", "T", "W", "T"];
+    private static readonly string[] BentoDayNames = ["Monday", "Tuesday", "Wednesday", "Thursday"];
+
+    private DotNetObjectReference<Landing>? dotNetRef;
+    private bool heroBold = true;
+    private bool heroHand;
+    private int heroVoiceIndex;
+    private bool heroFridayDone;
+    private int selectedNotebookIndex = 1;
+    private int canvasVoiceIndex = 2;
+    private readonly bool[] bentoDays = [true, true, true, false];
+    private bool demoSaved;
+    private int saveTick;
+
+    private VoiceOption HeroVoice => Voices[heroVoiceIndex];
+    private VoiceOption CanvasVoice => Voices[canvasVoiceIndex];
+    private int BentoCheckedCount => bentoDays.Count(d => d);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        dotNetRef = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("keepsakeLanding.init", dotNetRef);
+    }
+
+    private void ToggleHeroBold()
+    {
+        heroBold = !heroBold;
+        demoSaved = false;
+    }
+
+    private void ToggleHeroHand()
+    {
+        heroHand = !heroHand;
+        demoSaved = false;
+    }
+
+    private void CycleHeroVoice()
+    {
+        heroVoiceIndex = (heroVoiceIndex + 1) % Voices.Length;
+        demoSaved = false;
+    }
+
+    private void ToggleHeroFriday() => heroFridayDone = !heroFridayDone;
+
+    private void SelectCanvasVoice(int index)
+    {
+        canvasVoiceIndex = index;
+        demoSaved = false;
+    }
+
+    private void ToggleBentoDay(int index) => bentoDays[index] = !bentoDays[index];
+
+    private void TriggerDemoSave()
+    {
+        demoSaved = true;
+        saveTick++;
+    }
+
+    [JSInvokable]
+    public void OnLandingSaveShortcut()
+    {
+        TriggerDemoSave();
+        StateHasChanged();
+    }
+
     private async Task ScrollToSectionAsync(string sectionId)
     {
         await JS.InvokeVoidAsync("keepsakeLanding.scrollToSection", sectionId);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("keepsakeLanding.dispose");
+        }
+        catch (JSDisconnectedException)
+        {
+            // Ignore when circuit disconnects during navigation or browser close.
+        }
+        finally
+        {
+            dotNetRef?.Dispose();
+        }
     }
 }
