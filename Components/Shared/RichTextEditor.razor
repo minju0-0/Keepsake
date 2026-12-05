@@ -60,7 +60,7 @@
             <option value="">Size</option>
             @foreach (var size in HtmlContentHelper.CuratedSizes)
             {
-                <option value="@size.CssValue">@size.Label</option>
+                <option value="@size.CssValue" selected="@(selectedSize == size.CssValue)">@size.Label</option>
             }
         </select>
 
@@ -74,7 +74,7 @@
             <option value="">Voice</option>
             @foreach (var font in HtmlContentHelper.CuratedFonts)
             {
-                <option value="@font.CssValue" style="font-family: @font.CssValue">@font.Label</option>
+                <option value="@font.CssValue" selected="@(selectedFont == font.CssValue)" style="font-family: @font.CssValue">@font.Label</option>
             }
         </select>
 
@@ -150,6 +150,8 @@
         else if (initialized && !string.Equals(InitialHtml, lastAppliedInitialHtml, StringComparison.Ordinal))
         {
             lastAppliedInitialHtml = InitialHtml;
+            selectedSize = string.Empty;
+            selectedFont = string.Empty;
             await JS.InvokeVoidAsync("keepsakeEditor.resetHtml", editorElement, InitialHtml);
         }
     }
@@ -233,7 +235,6 @@
 
         var html = await JS.InvokeAsync<string>("keepsakeEditor.applyInlineStyle", editorElement, "fontSize", value);
         await HtmlChanged.InvokeAsync(html);
-        selectedSize = string.Empty;
     }
 
     private async Task OnFontChangedAsync(ChangeEventArgs e)
@@ -244,7 +245,6 @@
 
         var html = await JS.InvokeAsync<string>("keepsakeEditor.applyInlineStyle", editorElement, "fontFamily", value);
         await HtmlChanged.InvokeAsync(html);
-        selectedFont = string.Empty;
     }
 
     public ValueTask DisposeAsync()
