@@ -349,27 +349,31 @@ main[tabindex="-1"]:focus {
         align-items: center;
         gap: .5rem;
         font-weight: 500;
-        color: var(--ink-soft);
-        background: var(--card);
+        color: var(--on-accent);
+        background: var(--accent);
         border-radius: 18px 18px 0 0;
-        border: 1px solid var(--rule);
+        border: 1px solid var(--accent);
         border-bottom: 0;
         text-decoration: none;
         white-space: nowrap;
-        transition: color .15s var(--ease), background-color .15s var(--ease);
+        transition: color .15s var(--ease), background-color .15s var(--ease), border-color .15s var(--ease);
     }
 
     @media (hover: hover) {
         .ks-tab:hover {
-            color: var(--ink);
+            color: var(--on-accent);
+            background: color-mix(in oklab, var(--accent) 88%, var(--ink));
         }
     }
 
     .ks-tab.is-active,
     .ks-tab[aria-current="page"] {
-        color: var(--on-accent);
-        background: var(--accent);
-        border-color: var(--accent);
+        position: relative;
+        z-index: 1;
+        font-weight: 600;
+        color: var(--ink);
+        background: var(--paper);
+        border-color: transparent;
     }
 
     .ks-eyebrow {
