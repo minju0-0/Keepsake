@@ -53,7 +53,8 @@ else
     private string? GetRedirectTarget()
     {
         var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split(['?', '#'])[0].Trim('/');
-        var isPublicPage = path.Equals("/welcome", StringComparison.OrdinalIgnoreCase);
+        var isPublicPage = path.Equals("/welcome", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/not-found", StringComparison.OrdinalIgnoreCase);
         var isAuthPage = path.Equals("/sign-in", StringComparison.OrdinalIgnoreCase)
             || path.Equals("/sign-up", StringComparison.OrdinalIgnoreCase);
 
