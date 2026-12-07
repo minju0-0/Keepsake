@@ -210,7 +210,7 @@ window.keepsakeEditor = {
     insertPhoto(el, photoId, signedUrl, fileName, caption) {
         if (!el) return "";
 
-        const fig = this._buildFigureElement(photoId, signedUrl, fileName, caption || "");
+        const fig = this._buildFigureElement(photoId, signedUrl, fileName, caption || "", "left");
         const trailingLine = document.createElement("p");
         trailingLine.appendChild(document.createElement("br"));
 
@@ -260,18 +260,21 @@ window.keepsakeEditor = {
         if (!el) return;
         el.querySelectorAll("figure[data-photo-id]").forEach((existing) => {
             const photoId = existing.getAttribute("data-photo-id") || "";
+            const wrap = existing.getAttribute("data-wrap") || "none";
             const img = existing.querySelector("img");
             const signedUrl = img?.getAttribute("src") || "";
             const fileName = img?.getAttribute("alt") || "Attached photo";
             const caption = existing.querySelector("figcaption")?.textContent?.trim() || "";
-            const rebuilt = this._buildFigureElement(photoId, signedUrl, fileName, caption);
+            const rebuilt = this._buildFigureElement(photoId, signedUrl, fileName, caption, wrap);
             existing.replaceWith(rebuilt);
         });
     },
 
-    _buildFigureElement(photoId, signedUrl, altText, caption) {
+    _buildFigureElement(photoId, signedUrl, altText, caption, wrap = "none") {
         const fig = document.createElement("figure");
         fig.setAttribute("data-photo-id", photoId);
+        const normalizedWrap = (wrap === "left" || wrap === "right") ? wrap : "none";
+        fig.setAttribute("data-wrap", normalizedWrap);
         fig.setAttribute("contenteditable", "false");
         fig.className = "entry-photo-block";
 
@@ -312,6 +315,28 @@ window.keepsakeEditor = {
             }, 250);
         });
 
+        const wrapLabels = { left: "Wrap: Left", right: "Wrap: Right", none: "Block" };
+        const wrapCycle = { left: "right", right: "none", none: "left" };
+        const wrapBtn = document.createElement("button");
+        wrapBtn.type = "button";
+        wrapBtn.setAttribute("data-editor-ui", "wrap-photo");
+        wrapBtn.setAttribute("aria-label", "Change image text wrapping");
+        wrapBtn.title = "Toggle image text wrapping (Left / Right / Block)";
+        wrapBtn.className = "entry-photo-wrap";
+        wrapBtn.textContent = wrapLabels[normalizedWrap];
+        wrapBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const current = fig.getAttribute("data-wrap") || "none";
+            const next = wrapCycle[current] || "left";
+            fig.setAttribute("data-wrap", next);
+            wrapBtn.textContent = wrapLabels[next];
+            const editor = fig.closest("[role='textbox']");
+            if (editor) {
+                editor._keepsakeState?.dotNetRef?.invokeMethodAsync("OnEditorInput", this.getHtml(editor)).catch(() => {});
+            }
+        });
+
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
         removeBtn.setAttribute("data-editor-ui", "remove-photo");
@@ -321,6 +346,7 @@ window.keepsakeEditor = {
         removeBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
 
         footer.appendChild(cap);
+        footer.appendChild(wrapBtn);
         footer.appendChild(removeBtn);
         card.appendChild(frame);
         card.appendChild(footer);

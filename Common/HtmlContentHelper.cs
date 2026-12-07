@@ -58,6 +58,7 @@ public static class HtmlContentHelper
         s.AllowedAttributes.Clear();
         s.AllowedAttributes.Add("style");
         s.AllowedAttributes.Add("data-photo-id");
+        s.AllowedAttributes.Add("data-wrap");
         s.AllowedAttributes.Add("alt");
 
         s.AllowedCssProperties.Clear();

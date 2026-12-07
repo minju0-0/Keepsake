@@ -804,11 +804,42 @@ main[tabindex="-1"]:focus {
         border: 1.5px solid var(--edge);
     }
 
+    .ks-canvas::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+
     /* inline mounted photos (polaroid-style print mat matching .ks-photo) */
     .ks-photo,
     .entry-photo-block {
         margin: 1rem 0;
         max-width: 100%;
+    }
+
+    @media (min-width: 640px) {
+        .entry-photo-block[data-wrap="left"] {
+            float: left;
+            width: min(46%, 21rem);
+            margin: .35rem 1.5rem 1rem 0;
+        }
+
+        .entry-photo-block[data-wrap="right"] {
+            float: right;
+            width: min(46%, 21rem);
+            margin: .35rem 0 1rem 1.5rem;
+        }
+
+        .entry-photo-block[data-wrap="left"] .entry-photo-card,
+        .entry-photo-block[data-wrap="right"] .entry-photo-card {
+            display: block;
+            width: 100%;
+            max-width: none;
+        }
+
+        .entry-photo-block[data-wrap="right"] .entry-photo-card {
+            transform: rotate(.5deg);
+        }
     }
 
     .entry-photo-card {
@@ -841,7 +872,7 @@ main[tabindex="-1"]:focus {
         margin-top: .5rem;
         display: flex;
         align-items: center;
-        gap: .5rem;
+        gap: .4rem;
     }
 
     .entry-photo-caption {
@@ -858,11 +889,32 @@ main[tabindex="-1"]:focus {
         opacity: .75;
     }
 
+    .entry-photo-wrap {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0 .55rem;
+        border-radius: var(--r-sm);
+        border: 1.5px solid var(--edge);
+        background: transparent;
+        color: var(--ink-soft);
+        font-size: .75rem;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .entry-photo-wrap:hover,
+    .entry-photo-remove:hover {
+        color: var(--ink);
+        border-color: var(--ink-soft);
+    }
+
     .entry-photo-remove {
         display: inline-grid;
         place-items: center;
-        min-width: 44px;
-        min-height: 44px;
+        min-width: 36px;
+        min-height: 36px;
         border-radius: var(--r-sm);
         border: 1.5px solid var(--edge);
         background: transparent;
