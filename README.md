@@ -15,7 +15,7 @@ Keepsake is a private online journaling platform built with **Blazor (.NET 8, In
    - **Required for username + password login:** In Supabase **Authentication → Sign In / Providers → Email**, disable **Confirm email** and click **Save** so username accounts sign in immediately without waiting for email verification.
 
 2. **Configure Supabase credentials (never commit secrets)**
-   Copy [appsettings.Example.json](appsettings.Example.json) to `appsettings.Development.json` (already listed in `.gitignore`) and fill in your Supabase URL and publishable/anon key:
+   Create `appsettings.Development.json` (already listed in `.gitignore`) and fill in your Supabase URL and publishable/anon key:
    ```json
    {
      "Supabase": {

@@ -17,7 +17,7 @@ var supabaseAnonKey = builder.Configuration["Supabase:AnonKey"];
 if (string.IsNullOrWhiteSpace(supabaseUrl) || string.IsNullOrWhiteSpace(supabaseAnonKey))
 {
     throw new InvalidOperationException(
-        "Missing Supabase configuration. Copy appsettings.Example.json to appsettings.Development.json (or use dotnet user-secrets) and set Supabase:Url and Supabase:AnonKey.");
+        "Missing Supabase configuration. Add Supabase:Url and Supabase:AnonKey to appsettings.Development.json, environment variables, or dotnet user-secrets.");
 }
 
 builder.Services.AddRazorComponents()
