@@ -4,7 +4,7 @@
 
 <PageTitle>Create account - Keepsake</PageTitle>
 
-<div class="grid items-center gap-8 py-4 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:py-8">
+<div class="grid items-center gap-6 py-0 lg:grid-cols-[0.9fr_1.15fr] lg:gap-8">
     @* Compact cover strip on mobile; stitched moss-cloth volume on desktop *@
     <div>
         <div class="ks-cover !aspect-auto p-5 pl-8 lg:hidden" data-tone="moss" aria-hidden="true">
@@ -15,14 +15,14 @@
         </div>
 
         <aside class="hidden lg:block" aria-label="Keepsake workspace overview">
-            <div class="ks-cover mx-auto max-w-sm" data-tone="moss">
+            <div class="ks-cover mx-auto max-w-[18.5rem]" data-tone="moss">
                 <div class="ks-label">
                     <p class="ks-eyebrow !text-base">volume one</p>
-                    <h2 class="mt-1 font-semibold" style="font-family: var(--font-page); font-size: 1.75rem; line-height: 1.15;">Keepsake</h2>
+                    <h2 class="mt-1 font-semibold" style="font-family: var(--font-page); font-size: 1.55rem; line-height: 1.15;">Keepsake</h2>
                 </div>
 
-                <div class="mr-5 space-y-2.5">
-                    <p class="text-lg italic leading-snug text-[#FBFBF7]" style="font-family: var(--font-page);">
+                <div class="mr-5 space-y-1.5">
+                    <p class="text-base italic leading-snug text-[#FBFBF7]" style="font-family: var(--font-page);">
                         Everything you write stays private to you.
                     </p>
                     <small class="block leading-relaxed">
@@ -33,19 +33,19 @@
         </aside>
     </div>
 
-    <div class="ks-auth-card mx-auto w-full max-w-md">
-        <div class="mb-5">
+    <div class="ks-auth-card mx-auto w-full max-w-xl !p-5">
+        <div class="mb-2.5">
             <p class="ks-eyebrow">page one</p>
-            <h1 class="ks-title !text-3xl sm:!text-4xl">Start a journal</h1>
-            <p class="ks-muted mt-1.5 text-sm">Enter a username, email, and password to bind your first notebook.</p>
+            <h1 class="ks-title !text-3xl">Start a journal</h1>
+            <p class="ks-muted mt-0.5 text-sm">Enter a username, email, and password to bind your first notebook.</p>
         </div>
 
-        <div class="mb-4 space-y-2">
+        <div class="mb-2 space-y-1">
             <StatusBanner Message="@errorMessage" Kind="error" />
             <StatusBanner Message="@infoMessage" Kind="success" />
         </div>
 
-        <EditForm Model="form" OnValidSubmit="HandleSubmitAsync" novalidate class="grid gap-4">
+        <EditForm Model="form" OnValidSubmit="HandleSubmitAsync" novalidate class="grid gap-2">
             <DataAnnotationsValidator />
 
             <div class="ks-field">
@@ -78,43 +78,45 @@
                 </div>
             </div>
 
-            <div class="ks-field">
-                <label for="signup-password">Password</label>
-                <div class="relative">
-                    <InputText id="signup-password"
-                               type="@(showPassword ? "text" : "password")"
-                               class="ks-input pr-12"
-                               autocomplete="new-password"
-                               aria-describedby="signup-password-hint signup-password-err"
-                               disabled="@isSubmitting"
-                               placeholder="At least 8 characters"
-                               @bind-Value="form.Password" />
-                    <button type="button"
-                            class="absolute right-0.5 top-1/2 inline-grid size-11 -translate-y-1/2 place-items-center rounded-xl text-ink-soft hover:text-ink"
-                            aria-label="@(showPassword ? "Hide password" : "Show password")"
-                            aria-pressed="@Labels.On(showPassword)"
-                            @onclick="() => showPassword = !showPassword">
-                        <Icon Name="@(showPassword ? "eye-off" : "eye")" Class="size-4" />
-                    </button>
+            <div class="grid items-start gap-3 sm:grid-cols-2">
+                <div class="ks-field">
+                    <label for="signup-password">Password</label>
+                    <div class="relative">
+                        <InputText id="signup-password"
+                                   type="@(showPassword ? "text" : "password")"
+                                   class="ks-input pr-12"
+                                   autocomplete="new-password"
+                                   aria-describedby="signup-password-hint signup-password-err"
+                                   disabled="@isSubmitting"
+                                   placeholder="At least 8 characters"
+                                   @bind-Value="form.Password" />
+                        <button type="button"
+                                class="absolute right-0.5 top-1/2 inline-grid size-11 -translate-y-1/2 place-items-center rounded-xl text-ink-soft hover:text-ink"
+                                aria-label="@(showPassword ? "Hide password" : "Show password")"
+                                aria-pressed="@Labels.On(showPassword)"
+                                @onclick="() => showPassword = !showPassword">
+                            <Icon Name="@(showPassword ? "eye-off" : "eye")" Class="size-4" />
+                        </button>
+                    </div>
+                    <p id="signup-password-hint" class="ks-muted text-xs">At least 8 characters.</p>
+                    <div id="signup-password-err" aria-live="polite">
+                        <ValidationMessage For="() => form.Password" />
+                    </div>
                 </div>
-                <p id="signup-password-hint" class="ks-muted text-sm">At least 8 characters. Everything you write stays private to you.</p>
-                <div id="signup-password-err" aria-live="polite">
-                    <ValidationMessage For="() => form.Password" />
-                </div>
-            </div>
 
-            <div class="ks-field">
-                <label for="signup-confirm">Confirm password</label>
-                <InputText id="signup-confirm"
-                           type="@(showPassword ? "text" : "password")"
-                           class="ks-input"
-                           autocomplete="new-password"
-                           aria-describedby="signup-confirm-err"
-                           disabled="@isSubmitting"
-                           placeholder="Re-enter your password"
-                           @bind-Value="form.ConfirmPassword" />
-                <div id="signup-confirm-err" aria-live="polite">
-                    <ValidationMessage For="() => form.ConfirmPassword" />
+                <div class="ks-field">
+                    <label for="signup-confirm">Confirm password</label>
+                    <InputText id="signup-confirm"
+                               type="@(showPassword ? "text" : "password")"
+                               class="ks-input"
+                               autocomplete="new-password"
+                               aria-describedby="signup-confirm-err"
+                               disabled="@isSubmitting"
+                               placeholder="Re-enter password"
+                               @bind-Value="form.ConfirmPassword" />
+                    <div id="signup-confirm-err" aria-live="polite">
+                        <ValidationMessage For="() => form.ConfirmPassword" />
+                    </div>
                 </div>
             </div>
 
@@ -131,8 +133,8 @@
             </button>
         </EditForm>
 
-        <p class="ks-muted mt-5 border-t border-rule pt-4 text-sm">
-            Already writing? <a href="/sign-in" class="inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-[var(--accent)] underline underline-offset-4">Sign in</a>
+        <p class="ks-muted mt-2.5 border-t border-rule pt-2 text-sm">
+            Already writing? <a href="/sign-in" class="inline-flex min-h-9 items-center justify-center px-1 text-[var(--accent)] underline underline-offset-4">Sign in</a>
         </p>
     </div>
 </div>

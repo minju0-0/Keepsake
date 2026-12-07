@@ -254,6 +254,10 @@ main[tabindex="-1"]:focus {
         .ks-shell {
             padding: 2.5rem 2rem 4rem;
         }
+
+        .ks-shell:has(.ks-auth-card) {
+            padding: 0.85rem 2rem 1rem;
+        }
     }
 
     /* washi tape across the sheet corners */
@@ -325,6 +329,10 @@ main[tabindex="-1"]:focus {
     @media (min-width: 1024px) {
         .ks-sheet {
             padding: 2.75rem 3.5rem 3.5rem 4.5rem;
+        }
+
+        .ks-shell:has(.ks-auth-card) .ks-sheet {
+            padding: 1.5rem 2.75rem 1.5rem 4rem;
         }
 
         .ks-sheet::after {
