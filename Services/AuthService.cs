@@ -179,6 +179,117 @@ public sealed class AuthService : IAuthService, IDisposable
         }
     }
 
+    public async Task<ServiceResult> SendPasswordResetAsync(ForgotPasswordForm form, string redirectUrl)
+    {
+        try
+        {
+            var identifier = form.Identifier.Trim();
+            string? targetEmail;
+
+            if (identifier.Contains('@'))
+            {
+                targetEmail = identifier.ToLowerInvariant();
+            }
+            else
+            {
+                var (rpcAvailable, resolvedEmail) = await ResolveAuthEmailForUsernameAsync(identifier);
+                if (!rpcAvailable)
+                {
+                    return ServiceResult.Fail(
+                        "Database setup update required: run the latest database/schema.sql in your Supabase SQL Editor.");
+                }
+
+                targetEmail = resolvedEmail;
+            }
+
+            if (string.IsNullOrWhiteSpace(targetEmail))
+            {
+                return ServiceResult.Ok(
+                    "If an account matches that username or email, a password reset link has been sent.");
+            }
+
+            if (targetEmail.EndsWith($"@{AuthEmailDomain}", StringComparison.OrdinalIgnoreCase))
+            {
+                return ServiceResult.Fail(
+                    "This account uses a legacy username without a real email address on file, so a reset email cannot be sent.");
+            }
+
+            var options = new ResetPasswordForEmailOptions(targetEmail)
+            {
+                RedirectTo = redirectUrl,
+                FlowType = OAuthFlowType.Implicit
+            };
+
+            await _supabase.Auth.ResetPasswordForEmail(options);
+            return ServiceResult.Ok(
+                "If an account matches that username or email, a password reset link has been sent. Check your inbox and spam folder.");
+        }
+        catch (GotrueException ex)
+        {
+            return ServiceResult.Fail(MapAuthError(ex, "Could not send a password reset email right now."));
+        }
+        catch (HttpRequestException)
+        {
+            return ServiceResult.Fail("Unable to reach Supabase right now. Check your internet connection and try again.");
+        }
+    }
+
+    public async Task<ServiceResult> CompleteRecoverySessionAsync(string? accessToken, string? refreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(accessToken) || string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return ServiceResult.Fail("This password reset link is missing or has expired.");
+        }
+
+        try
+        {
+            var session = await _supabase.Auth.SetSession(accessToken, refreshToken);
+            if (session is null || string.IsNullOrWhiteSpace(session.AccessToken))
+            {
+                return ServiceResult.Fail("This password reset link is invalid or has expired.");
+            }
+
+            _initialized = true;
+            await PersistSessionAsync(session);
+            _authStateProvider.NotifyStateChanged();
+            Changed?.Invoke();
+            return ServiceResult.Ok();
+        }
+        catch (GotrueException ex)
+        {
+            return ServiceResult.Fail(MapAuthError(ex, "This password reset link is invalid or has expired."));
+        }
+        catch (HttpRequestException)
+        {
+            return ServiceResult.Fail("Unable to reach Supabase right now. Check your internet connection and try again.");
+        }
+    }
+
+    public async Task<ServiceResult> UpdatePasswordAsync(string newPassword)
+    {
+        if (_supabase.Auth.CurrentSession is null)
+        {
+            return ServiceResult.Fail("Your recovery session has expired. Request a new reset link.");
+        }
+
+        try
+        {
+            await _supabase.Auth.Update(new UserAttributes { Password = newPassword });
+            await PersistCurrentSessionAsync();
+            _authStateProvider.NotifyStateChanged();
+            Changed?.Invoke();
+            return ServiceResult.Ok("Password updated. Redirecting to your notebooks...");
+        }
+        catch (GotrueException ex)
+        {
+            return ServiceResult.Fail(MapAuthError(ex, "Could not update your password. Try requesting a new reset link."));
+        }
+        catch (HttpRequestException)
+        {
+            return ServiceResult.Fail("Unable to reach Supabase right now. Check your internet connection and try again.");
+        }
+    }
+
     public async Task SignOutAsync()
     {
         try

@@ -719,3 +719,24 @@ window.keepsakeLanding = {
         }
     }
 };
+
+window.keepsakeAuth = {
+    consumeRecoveryHash() {
+        const rawHash = window.location.hash || "";
+        if (!rawHash.startsWith("#")) return null;
+        const params = new URLSearchParams(rawHash.slice(1));
+        const accessToken = params.get("access_token") || "";
+        const refreshToken = params.get("refresh_token") || "";
+        const type = params.get("type") || "";
+        const error = params.get("error_description") || params.get("error") || "";
+        if (!accessToken && !error) return null;
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        return { accessToken, refreshToken, type, error };
+    },
+
+    hasRecoveryRedirect() {
+        const rawHash = window.location.hash || "";
+        if (!rawHash.includes("type=recovery")) return null;
+        return rawHash;
+    }
+};

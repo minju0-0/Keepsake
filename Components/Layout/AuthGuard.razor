@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @if (!ready)
 {
@@ -37,9 +38,27 @@ else
         ready = true;
     }
 
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!ready) return;
+
+        try
+        {
+            var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split(['?', '#'])[0].Trim('/');
+            if (!path.Equals("/reset-password", StringComparison.OrdinalIgnoreCase))
+            {
+                var recoveryHash = await JS.InvokeAsync<string?>("keepsakeAuth.hasRecoveryRedirect");
+                if (!string.IsNullOrWhiteSpace(recoveryHash))
+                {
+                    Navigation.NavigateTo($"/reset-password{recoveryHash}", replace: true);
+                    return;
+                }
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
 
         var target = GetRedirectTarget();
         if (target is not null)
@@ -54,9 +73,11 @@ else
     {
         var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split(['?', '#'])[0].Trim('/');
         var isPublicPage = path.Equals("/welcome", StringComparison.OrdinalIgnoreCase)
-            || path.Equals("/not-found", StringComparison.OrdinalIgnoreCase);
+            || path.Equals("/not-found", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/reset-password", StringComparison.OrdinalIgnoreCase);
         var isAuthPage = path.Equals("/sign-in", StringComparison.OrdinalIgnoreCase)
-            || path.Equals("/sign-up", StringComparison.OrdinalIgnoreCase);
+            || path.Equals("/sign-up", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/forgot-password", StringComparison.OrdinalIgnoreCase);
 
         var isSignedIn = AuthService.CurrentUser is not null;
 
