@@ -199,13 +199,6 @@
     private bool entriesLoading = true;
     private string? entriesError;
 
-    private bool exportMenuOpen;
-    private ElementReference exportTriggerRef;
-    private ElementReference exportMenuRef;
-
-    private Guid? openEntryMenuId;
-    private ElementReference activeEntryMenuRef;
-
     private bool renameOpen;
     private JournalForm renameForm = new();
     private bool saving;
@@ -239,8 +232,6 @@
     {
         loading = true;
         errorMessage = null;
-        openEntryMenuId = null;
-        exportMenuOpen = false;
 
         var result = await JournalService.GetByIdAsync(JournalId);
         loading = false;
@@ -260,7 +251,6 @@
     {
         entriesLoading = true;
         entriesError = null;
-        openEntryMenuId = null;
         currentPage = Math.Max(1, page);
 
         var result = await EntryService.GetByJournalAsync(JournalId, currentPage, PageSize);
@@ -279,111 +269,7 @@
         }
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (exportMenuOpen)
-        {
-            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", exportMenuRef);
-        }
-        if (openEntryMenuId is not null)
-        {
-            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", activeEntryMenuRef);
-        }
-    }
-
-    private void ToggleExportMenu()
-    {
-        openEntryMenuId = null;
-        exportMenuOpen = !exportMenuOpen;
-    }
-
-    private async Task HandleExportTriggerKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape" && exportMenuOpen) exportMenuOpen = false;
-        else if (e.Key == "ArrowDown")
-        {
-            exportMenuOpen = true;
-            await Task.Yield();
-            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", exportMenuRef);
-            await JS.InvokeVoidAsync("keepsakeA11yMenu.focusFirstItem", exportMenuRef);
-        }
-    }
-
-    private async Task HandleExportMenuKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-        {
-            exportMenuOpen = false;
-            await exportTriggerRef.FocusAsync();
-        }
-    }
-
-    private void ToggleEntryMenu(Guid entryId)
-    {
-        exportMenuOpen = false;
-        openEntryMenuId = openEntryMenuId == entryId ? null : entryId;
-    }
-
-    private async Task HandleEntryTriggerKeyDown(KeyboardEventArgs e, Guid entryId)
-    {
-        if (e.Key == "Escape" && openEntryMenuId == entryId) openEntryMenuId = null;
-        else if (e.Key == "ArrowDown")
-        {
-            openEntryMenuId = entryId;
-            await Task.Yield();
-            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", activeEntryMenuRef);
-            await JS.InvokeVoidAsync("keepsakeA11yMenu.focusFirstItem", activeEntryMenuRef);
-        }
-    }
-
-    private void HandleEntryMenuKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-        {
-            openEntryMenuId = null;
-        }
-    }
-
-    private async Task ExportJournalFromMenuAsync(bool pdf)
-    {
-        exportMenuOpen = false;
-        await ExportJournalAsync(pdf);
-    }
-
-    private async Task ExportSingleEntryAsync(Guid entryId, bool pdf)
-    {
-        openEntryMenuId = null;
-        if (exporting) return;
-        exporting = true;
-        entriesError = null;
-        statusMessage = null;
-
-        try
-        {
-            var result = pdf
-                ? await ExportService.ExportEntryPdfAsync(entryId)
-                : await ExportService.ExportEntryDocxAsync(entryId);
-
-            if (!result.Success || result.Data is null)
-            {
-                entriesError = result.ErrorMessage ?? "Could not export entry.";
-                return;
-            }
-
-            using var stream = new MemoryStream(result.Data.Bytes);
-            using var streamRef = new DotNetStreamReference(stream);
-            await JS.InvokeVoidAsync("keepsakeFiles.downloadStream", result.Data.FileName, result.Data.ContentType, streamRef);
-            statusMessage = $"Exported {result.Data.FileName}.";
-        }
-        catch (Exception ex)
-        {
-            entriesError = $"Export failed: {ex.Message}";
-        }
-        finally
-        {
-            exporting = false;
-        }
-    }
+    private Task ExportJournalFromMenuAsync(bool pdf) => ExportJournalAsync(pdf);
 
     private void OpenRenameModal()
     {

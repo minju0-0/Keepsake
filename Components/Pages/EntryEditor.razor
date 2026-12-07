@@ -161,10 +161,6 @@
     private string? saveStampText;
     private Guid? promotedDraftEntryId;
 
-    private bool exportMenuOpen;
-    private ElementReference exportTriggerRef;
-    private ElementReference exportMenuRef;
-
     private bool deleteOpen;
     private bool deleting;
     private string? deleteError;
@@ -184,7 +180,6 @@
         saveStatus = null;
         saveStampText = null;
         hasUnsavedChanges = false;
-        exportMenuOpen = false;
         loadedPhotos = [];
 
         if (EntryId is not null)
@@ -241,42 +236,7 @@
         saveStampText = null;
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (exportMenuOpen)
-        {
-            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", exportMenuRef);
-        }
-    }
-
-    private void ToggleExportMenu() => exportMenuOpen = !exportMenuOpen;
-
-    private async Task HandleExportTriggerKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape" && exportMenuOpen) exportMenuOpen = false;
-        else if (e.Key == "ArrowDown")
-        {
-            exportMenuOpen = true;
-            await Task.Yield();
-            await JS.InvokeVoidAsync("keepsakeA11yMenu.initMenu", exportMenuRef);
-            await JS.InvokeVoidAsync("keepsakeA11yMenu.focusFirstItem", exportMenuRef);
-        }
-    }
-
-    private async Task HandleExportMenuKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-        {
-            exportMenuOpen = false;
-            await exportTriggerRef.FocusAsync();
-        }
-    }
-
-    private async Task ExportFromMenuAsync(bool pdf)
-    {
-        exportMenuOpen = false;
-        await ExportAsync(pdf);
-    }
+    private Task ExportFromMenuAsync(bool pdf) => ExportAsync(pdf);
 
     private async Task HandleSaveShortcutAsync()
     {
